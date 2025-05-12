@@ -1,5 +1,5 @@
 
-from lib.trainer_pack.BaseServer import *
+from lib.trainer_pack.BaseClass import *
 
 class Server(BaseServer):
     def __init__(self):
