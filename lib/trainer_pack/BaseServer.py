@@ -1,10 +1,12 @@
 import socket
 import time
+import json
 
 from pymem import Pymem
 from abc import ABC,abstractmethod
 
 from lib.log import *
+from lib.global_var import *
 
 class BaseServer(ABC):
     def __init__(self):
@@ -53,16 +55,25 @@ class BaseServer(ABC):
     
     def __send_data(self, data):
         """发送数据，使用现有连接或创建新连接"""
-        #判断msg结尾有没有 \n，没有的话加上
-        if not data.endswith("\n"):
-            data += "\n"
+        
+        if isinstance(data, dict):
+            # 处理JSON数据
+            LOG.debug(f"发送JSON数据（dict）：{data}")
+            data = json.dumps(data)
+            if not data.endswith("\r\n"):
+                data += "\r\n"
+            data = data.encode('utf-8')
+        else:
+            # 处理普通字符串数据
+            LOG.debug(f"发送字符串数据（str）：{data}")
+            if not data.endswith("\r\n"):
+                data += "\r\n"
+            if not isinstance(data, bytes):
+                data = str(data).encode('utf-8')
         
         self.msg_count += 1
         try:
             client_socket = self.client_socket[0]
-                
-            if not isinstance(data, bytes):
-                data = str(data).encode('utf-8')
                 
             sent_bytes = client_socket.send(data)
             client_socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -234,3 +245,7 @@ class BaseServer(ABC):
     @abstractmethod
     def process(self):
         return ""
+
+class Command:
+    def __init__(self):
+        pass
