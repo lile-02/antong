@@ -1,9 +1,11 @@
 
-from lib.base_server import BaseServer
+from lib.trainer_pack.BaseServer import *
 
 class Server(BaseServer):
     def __init__(self):
         super().__init__()
+        
+        LOG.debug("载入服务 pvz")
         
     @property
     def command_dict(self):
