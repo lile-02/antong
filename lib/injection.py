@@ -1,0 +1,64 @@
+import ctypes
+from ctypes import wintypes
+import pymem
+
+try:
+    from lib.log import *
+    import lib.memory as memory
+except ModuleNotFoundError:
+    from log import *
+    import memory
+
+# 定义Windows常量
+PAGE_EXECUTE_READWRITE = 0x40
+
+def injection_code(process_id, address, machine_code):
+    """
+    注入代码(完全基于kernel32 API实现)
+
+    Args:
+        process_id (int): 进程ID
+        address (int/str): 注入地址(支持16进制字符串)
+        machine_code (bytes): 机器码字节
+
+    Returns:
+        tuple: (起始地址, 结束地址)
+    """
+    # 地址处理
+    if isinstance(address, str):
+        address = int(address, 16) if address.startswith('0x') else int(address)
+
+    # 获取进程句柄
+    PROCESS_ALL_ACCESS = 0x1F0FFF
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    process_handle = kernel32.OpenProcess(PROCESS_ALL_ACCESS, False, process_id)
+    if not process_handle:
+        raise MemoryError(f"无法打开进程: {ctypes.get_last_error()}")
+
+    try:
+        # 设置内存保护
+        old_protect = wintypes.DWORD()
+        if not kernel32.VirtualProtectEx(
+            process_handle,
+            address,
+            len(machine_code),
+            PAGE_EXECUTE_READWRITE,
+            ctypes.byref(old_protect)
+        ):
+            raise MemoryError(f"设置内存保护失败: {ctypes.get_last_error()}")
+
+        # 写入机器码
+        written = ctypes.c_size_t()
+        if not kernel32.WriteProcessMemory(
+            process_handle,
+            address,
+            ctypes.create_string_buffer(machine_code),
+            len(machine_code),
+            ctypes.byref(ctypes.c_size_t())
+        ):
+            raise MemoryError(f"写入内存失败: {ctypes.get_last_error()}")
+
+        return address, address + len(machine_code) - 1
+
+    finally:
+        kernel32.CloseHandle(process_handle)

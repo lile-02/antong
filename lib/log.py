@@ -20,28 +20,23 @@ class Log:
             self.info(f"{log_name}日志服务启动")
             
     def debug(self, msg):
-        print("==DEBUG==")
-        print(msg)
+        print("DEBUG "+str(msg))
         self.logger.debug(msg)
         
     def info(self, msg):
-        print("==INFO==")
-        print(msg)
+        print("INFO "+str(msg))
         self.logger.info(msg)
         
     def warning(self, msg):
-        print("==WARNING==")
-        print(msg)
+        print("WARNING "+str(msg))
         self.logger.warning(msg)
         
     def error(self, msg):
-        print("==ERROR==")
-        print(msg)
+        print("ERROR "+ str(msg))
         self.logger.error(msg)
         
     def fatal(self, msg):
-        print("==FATAL==")
-        print(msg)
+        print("FATAL "+ str(msg))
         self.logger.fatal(msg)
 
 time_now = time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
@@ -56,7 +51,9 @@ if __name__ == "__main__":
     os.makedirs("./log", exist_ok=True)
     log_path = f"./log/{time_now}.log"
     LOG = Log(log_path)
+    LOG.info("日志测试")
     # 子日志写法
     LOG_son = Log(log_path,"son")
+    LOG_son.info("子日志测试")
 
     

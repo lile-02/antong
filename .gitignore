@@ -1,14 +1,14 @@
-__pycache__
+*.mo
+.DS_Store
 .venv
 .vscode
-.DS_Store
-*.mo
-build
-dist
-compile.ps1
 Game Cheats Manager.spec
-utility.py
 ResourceHacker.ini
+__pycache__
+build
+compile.ps1
+deprecated
+dist
 elevate.manifest
 log
-test.py
+test*.py

@@ -1,0 +1,86 @@
+
+# 时序
+1. 
+表示层：等待游戏拉起 -> 修改器可用（按键由灰转亮）
+服务层Agent：从数据层获取修改项
+
+
+X.（注入完成）
+服务层Server：将现在的状态（注入/还原）-> Agent -> 表示层修改状态
+
+# 表示层（客户端）
+
+# 数据层（后台）
+## 数据结构
+**应当至少保证存储以下字段**
+```json
+{
+    "process_name":"str",     # 进程名 
+    "version": "str",         # 版本号 # 用 进程+版本 就能代表一个 组
+    "bit":"str",              # 32/64 进程位数 
+    "modifications": [{ # 基于代码注入的修改项（实现复杂功能，例如无限跳、十倍经验等）
+        "id": "mod_"+"str",            # （单个游戏中的）唯一标识符
+        "address": "str",              # 16进制地址/字节数组bytearray 需要支持两种格式
+        "injection_code": ["str",...], # 注入的汇编码，一条指令为一个元素
+        "restore_code": ["str",...]    # （可选）还原码
+    },
+    ...
+    ],
+    "memory_changes": [{ # 基于内存修改的修改项（直接修改数值）
+        "id": "mem_"+"str",         # （单个游戏中的）唯一标识符
+        "offset": ["str",...],      # 十六进制列表
+        "new_value": str/int/float  # 新的值
+    },
+    ...
+    ],
+}
+
+```
+
+并且，除增删改查外，还需要实现modifications和memory_changes的复制（同组/不同组）。
+
+**为了方便前端，modifications 和 memory_changes 中的每个元素可增加以下字段**
+```json
+{
+    "modification_name": "str",        # 修改名
+    "modification_description": "str", # 修改描述
+}
+```
+
+
+# 服务层（Agent/Server）
+
+
+## 接口
+### 内存修改
+#### Agent -> Server
+```json
+{
+    "id": "str",                   # （单个游戏中的）唯一标识符
+    "process_name": "str",         # 进程名
+    "address": "str",              # 16进制地址
+    "value": "str"                 # 要修改的值
+}
+```
+
+### 注入/还原
+#### Agent -> Server
+```json
+{
+    "id": "str",                   # （单个游戏中的）唯一标识符
+    "process_name": "str",         # 进程名
+    "bit": "str",                  # 32/64 进程位数 
+    "address": "str",              # 16进制地址/字节数组bytearray 需要支持两种格式
+    "injection_code": ["str",...], # 注入的汇编码，一条指令为一个元素
+    "restore_code": ["str",...]    # （可选）还原码
+}
+```
+
+#### Server -> Agent
+```json
+{
+    "id": "str",     # 唯一标识符
+    "status": "str", # 注入/还原 成功/失败
+    "message": "str" # 信息
+}
+```
