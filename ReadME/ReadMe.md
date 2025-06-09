@@ -15,9 +15,9 @@ X.（注入完成）
 **应当至少保证存储以下字段**
 ```json
 {
-    "process_name":"str",     # 进程名 
-    "version": "str",         # 版本号 # 用 进程+版本 就能代表一个 组
-    "bit":"str",              # 32/64 进程位数 
+    "process_name":"str",     # 进程名 # 这个进程应该和游戏配置里的监听进程联动 # 不能锁死，因为有些游戏监听进程和实际进程不一致
+    "version": "str",         # 版本号 # 用 进程+版本 就能代表一个 组 # 这个版本号应该和游戏配置里联动
+    "bit":"str",              # 32/64 进程位数 # 在后台这边应该显示为类似bool的结构
     "modifications": [{ # 基于代码注入的修改项（实现复杂功能，例如无限跳、十倍经验等）
         "id": "mod_"+"str",            # （单个游戏中的）唯一标识符
         "address": "str",              # 16进制地址/字节数组bytearray 需要支持两种格式
@@ -59,7 +59,17 @@ X.（注入完成）
     "id": "str",                   # （单个游戏中的）唯一标识符
     "process_name": "str",         # 进程名
     "address": "str",              # 16进制地址
-    "value": "str"                 # 要修改的值
+    "value": "str"                 # 新的值
+}
+```
+
+#### Server -> Agent
+```json
+{
+    "id": "str",        # 唯一标识符
+    "code": "str",      # 状态码
+    "message": "str",   # 信息
+    "new_value": "str", # 新的值
 }
 ```
 
@@ -71,7 +81,7 @@ X.（注入完成）
     "process_name": "str",         # 进程名
     "bit": "str",                  # 32/64 进程位数 
     "address": "str",              # 16进制地址/字节数组bytearray 需要支持两种格式
-    "injection_code": ["str",...], # 注入的汇编码，一条指令为一个元素
+    "injection_code": ["str",...], # 注入的汇编码或机器码，一条指令为一个元素
     "restore_code": ["str",...]    # （可选）还原码
 }
 ```
@@ -80,7 +90,8 @@ X.（注入完成）
 ```json
 {
     "id": "str",     # 唯一标识符
-    "status": "str", # 注入/还原 成功/失败
+    "code": "str",   # 状态码
+    "status": "str", # 注入/还原 当前状态
     "message": "str" # 信息
 }
 ```
