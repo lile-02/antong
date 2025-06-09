@@ -1,8 +1,8 @@
 
 import pymem
 try:
-    from lib.log import LOG
-    import lib.compilation as compilation
+    from app.utils.log import LOG
+    import app.utils.compilation as compilation
 except ModuleNotFoundError:
     from log import LOG
     import compilation

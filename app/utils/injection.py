@@ -3,8 +3,8 @@ from ctypes import wintypes
 import pymem
 
 try:
-    from lib.log import *
-    import lib.memory as memory
+    from app.utils.log import *
+    import app.utils.memory as memory
 except ModuleNotFoundError:
     from log import *
     import memory

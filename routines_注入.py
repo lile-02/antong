@@ -1,8 +1,8 @@
 
-from lib.log import LOG
-import lib.memory as memory
+from app.utils.log import LOG
+import app.utils.memory as memory
 import lib.injection as injection
-import lib.compilation as compilation
+import app.utils.compilation as compilation
 
 
 # 模拟传入的json
@@ -84,6 +84,7 @@ if diff > 0:
     # 从 address 开始，填充 total_len 个 nop
     nop = b"\x90" * total_len
     LOG.debug(f"nop({total_len}): {nop}")
+    # BUG 会导致后面的指令解读错误，因为字节码改变了
     injection.injection_code(process_id, killkiss["address"], nop)
     
 else:
