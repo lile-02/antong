@@ -1,0 +1,4 @@
+
+DEBUG = True
+
+GAME_HELPER_CHANGE_DICT = {}
