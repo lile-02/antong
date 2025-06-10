@@ -1,7 +1,7 @@
 
 from app.utils.log import LOG
 import app.utils.memory as memory
-import lib.injection as injection
+import app.utils.injection as injection
 import app.utils.compilation as compilation
 
 
@@ -23,9 +23,9 @@ killkiss = {
 killkiss["address"] = int(killkiss["address"], 16)
 
 if killkiss["bit"] == "32":
-    injection.DEFAULT_MODE = "32"
+    compilation.DEFAULT_MODE  = "32"
 else:
-    injection.DEFAULT_MODE = "64"
+    compilation.DEFAULT_MODE  = "64"
 
 # 编译成机器码
 for i in range(len(killkiss["injection_code"])):
