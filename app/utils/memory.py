@@ -21,7 +21,7 @@ def get_process_id(process_name):
         # 使用pymem.process模块枚举进程
         process = pymem.process.process_from_name(process_name)
         if not process:
-            raise pymem.exception.ProcessNotFoundError(process_name)
+            raise pymem.exception.ProcessError(f"找不到进程: {process_name}")
             
         # 安全获取进程ID属性
         process_id = getattr(process, 'th32ProcessID', None) or \
@@ -32,8 +32,8 @@ def get_process_id(process_name):
         LOG.debug(f"找到进程: {process_name}, PID: {process_id}")
         return process_id
         
-    except pymem.exception.ProcessError:
-        LOG.error(f"找不到进程: {process_name}")
+    except pymem.exception.ProcessError as e:
+        LOG.error(f"进程操作错误: {str(e)}")
         raise
     except AttributeError as e:
         LOG.error(f"进程对象属性错误: {str(e)}")
