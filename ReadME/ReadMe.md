@@ -52,8 +52,11 @@ X.（注入完成）
 
 
 ## 接口
+**详细接口用法查阅http://127.0.0.1:8906/redoc**
+
+```
 ### 内存修改
-#### Agent -> Server
+#### Agent -> Server （POST）
 ```json
 {
     "id": "str",                   # （单个游戏中的）唯一标识符
@@ -63,35 +66,45 @@ X.（注入完成）
 }
 ```
 
-#### Server -> Agent
-```json
-{
-    "id": "str",        # 唯一标识符
-    "code": "str",      # 状态码
-    "message": "str",   # 信息
-    "new_value": "str", # 新的值
-}
-```
+#### Server -> Agent （Return）
+ #TODO
 
 ### 注入/还原
-#### Agent -> Server
+#### Agent -> Server （POST）
 ```json
 {
     "id": "str",                   # （单个游戏中的）唯一标识符
     "process_name": "str",         # 进程名
     "bit": "str",                  # 32/64 进程位数 
     "address": "str",              # 16进制地址/字节数组bytearray 需要支持两种格式
-    "injection_code": ["str",...], # 注入的汇编码或机器码，一条指令为一个元素
+    "injection_code": ["str",...], # 注入的汇编码或机器码，一条指令为一个元素，机器码格式类似于这样：c78760550000e8030000909090
     "restore_code": ["str",...]    # （可选）还原码
 }
 ```
 
-#### Server -> Agent
+#### Server -> Agent （Return）
 ```json
 {
-    "id": "str",     # 唯一标识符
-    "code": "str",   # 状态码
-    "status": "str", # 注入/还原 当前状态
-    "message": "str" # 信息
+    "code": "str", # 响应码
+    "id": "str",   # （单个游戏中的）唯一标识符
+    "state": bool | None # False-还原状态,True-注入状态,None-未知状态
 }
+```
+
+### 游戏启动
+#### Agent -> Server （POST）
+```json
+{
+    "process_name": "str",  # 进程名
+}
+```
+
+### 游戏终止
+#### Agent -> Server （POST）
+```json
+{
+    "process_name": "str",  # 进程名
+}
+```
+
 ```

@@ -60,6 +60,13 @@ def disassemble_code(base_address,machine_code,mode=DEFAULT_MODE,arch=DEFAULT_AR
     Returns:
         dict: {"address": "machine code"} 反汇编结果
     '''
+    # 确保基址为整数类型
+    if not isinstance(base_address, int):
+        try:
+            base_address = int(base_address,16)
+        except (ValueError, TypeError):
+            raise TypeError("base_address 必须是整数或16进制字符串")
+    
     mode = str(mode)
     if mode == "32":
         mode = CS_MODE_32
@@ -76,6 +83,52 @@ def disassemble_code(base_address,machine_code,mode=DEFAULT_MODE,arch=DEFAULT_AR
     for insn in md.disasm(machine_code, base_address):
         disassembly[f"0x{insn.address:x}"] = f"{insn.mnemonic} {insn.op_str}"
     return disassembly
+
+def merge_machine_code(code_list):
+    '''
+    处理代码列表(汇编或机器码)，返回合并后的机器码的16进制表示字符串
+    
+    Args:
+        code_list: 代码列表，可以是汇编或机器码
+        
+    Returns:
+        str: 合并后的机器码的16进制表示字符串(无空格和小写字母)
+    '''
+    processed_codes = []
+    for code in code_list:
+        if is_assembly_or_machine_code(code) == "assembly":
+            code = assemble_code(code)
+            hex_code = "".join([hex(i)[2:].zfill(2) for i in code])
+        else: # 如果是机器码就直接加进去
+            hex_code = code
+        processed_codes.append(hex_code)
+    return "".join(processed_codes)
+
+def is_assembly_or_machine_code(code):
+    '''
+    判断输入代码是汇编代码还是机器码
+    
+    Args:
+        code: 输入的代码，可以是字符串或字节数组
+        
+    Returns:
+        str: "assembly" - 汇编代码
+             "machine_code" - 机器码
+             "unknown" - 无法确定类型
+    '''
+    if isinstance(code, (bytes, bytearray)):
+        return "machine_code"
+    
+    if not isinstance(code, str):
+        return "unknown"
+    
+    # 检查是否是机器码（十六进制字符串）
+    if all(c in "0123456789abcdefABCDEF " for c in code):
+        return "machine_code"
+    else:
+        return "assembly"
+    # 不是机器码就是汇编码
+    
 
 if __name__ == "__main__":
     example_memory = bytearray([
@@ -97,3 +150,8 @@ if __name__ == "__main__":
         print(code)
     except CsError as e:
         print(f"反汇编错误: {e}")
+    
+    # 测试代码类型判断功能
+    print(is_assembly_or_machine_code("mov eax, 1"))  # 应该输出 assembly
+    print(is_assembly_or_machine_code("B8 01 00 00 00"))  # 应该输出 machine_code
+    print(is_assembly_or_machine_code(example_memory))  # 应该输出 machine_code

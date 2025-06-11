@@ -1,18 +1,33 @@
-from pydantic import BaseModel
+from pydantic import BaseModel,Field
+from typing import Optional
 
-class mode_memory_revise(BaseModel): # 内存修改
+class mode_memory_change(BaseModel): # 内存修改
     id: str          # （组内）唯一标识符
     process_name:str # 进程名，同一个进程会被认为是同一组
     address:str      # 16进制地址
     value:str        # 新的值
+
+class mode_memory_change_respond(BaseModel):
+    code: int    # 响应码
+    id: str      # 唯一标识符
+    message: str # 响应信息
     
+class EndJmpModel(BaseModel):
+    address:str = Field(description="16进制地址",example="0x008AF815",default="")
+    code:list[str] = Field(description="指令集",example=["jmp 0x0041BA7C"],default=[""])
 
 class mode_injection(BaseModel): # 注入/还原
-    id: str                               # （组内）唯一标识符
-    process_name: str                     # 进程名，同一个进程会被认为是同一组
-    bit: str                              # 注入的位数
-    address: str                          # 16进制地址/字节数组
-    injection_code: list[str]             # 注入的汇编码或机器码，一条指令为一个元素
-    restore_code: list[str] | None = None # （可选）还原的汇编码或机器码，一条指令为一个元素
+    id: str = Field(description="（组内）唯一标识符",example="lock_sun_999")
+    process_name: str = Field(description="进程名，同一个进程会被认为是同一组",example="PlantsVsZombies.exe")
+    bit: str = Field(description="注入的位数",example="32")
+    address: str = Field(description="16进制地址/字节数组",example="0x8af800")
+    injection_code: list[str] = Field(description="注入的汇编码或机器码，一条指令为一个元素。机器码同样是一条指令一个元素",example=["mov dword ptr [edi + 0x5560], 1000",  
+"nop","nop","nop","↓机器码表达","c78760550000e8030000","90","90","90"],)
+    restore_code: list[str] | None = Field(description="（可选）还原的汇编码或机器码，一条指令为一个元素,同injection_code",default=None)
+    end_jmp: Optional[EndJmpModel] = Field(description="（可选）（如果restore_code不为空则必填）注入尾部的汇编指令（address是原来的码的地址，code一般填写一个完整的jmp 0x000000，即原来的码jmp去的地址）。单独写成一个字段是为了防止遗忘。",default=EndJmpModel())
     
-    
+class mode_injection_respond(BaseModel):
+    code: int = Field(description="响应码")
+    msg: str = Field(description="响应信息")
+    id: str = Field(description="唯一标识符")
+    state: bool | None = Field(description="注入/还原状态，True为注入,False为还原,None为未知",default=None)

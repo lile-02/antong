@@ -97,7 +97,10 @@ def get_memory_bytes(process_id, address, length=1):
     """
     # 参数验证
     if not isinstance(address, int):
-        raise TypeError("地址必须是整数")
+        try:
+            address = int(address, 16)
+        except ValueError:
+            raise TypeError("地址必须是整数或十六进制字符串")
     if not isinstance(length, int) or length <= 0:
         raise ValueError("长度必须是正整数")
     if process_id is None:
@@ -150,7 +153,7 @@ def allocate_memory(process_id, length):
         
         # 分配内存
         address = pm.allocate(length)
-        LOG.debug(f"内存分配成功: 起始地址={hex(address)}, 结束地址={hex(address + length)}")
+        LOG.debug(f"内存分配成功: 起始地址= {hex(address)} , 结束地址= {hex(address + length)} ")
         
         return hex(address), hex(address + length)
         
