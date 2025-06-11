@@ -25,17 +25,19 @@ async def memory_change(item: mode_memory_change):
 # BUG 没做内存回收，反复开关（几百次）会导致内存溢出
 @router.post("/injection",response_model=mode_injection_respond)
 async def code_injection(item: mode_injection): 
-    respond = mode_injection_respond(code=422, id=item.id,msg="Invalid") 
-    
     # 注册id
     id = f"{item.process_name}_{item.id}"
-
+    
+    respond = mode_injection_respond(code=422, id=id,msg="Invalid") 
+    
     # TODO 代码注入部分抽象进 services
     LOG.debug(f"get item: {item}")
     # 预处理
-    ## 处理为10进制地址
-    # item.address = int(item.address, 16)
-    # LOG.debug (f"item.address.DEC: {item.address}")
+    
+    ## 全小写
+    item.address = item.address.lower()
+    for i in range(len(item.injection_code)):
+        item.injection_code[i] = item.injection_code[i].lower()
     
     ## 区分 32位/64位
     if item.bit == "32":
@@ -65,8 +67,9 @@ async def code_injection(item: mode_injection):
         至少读取n*15字节
         '''
         ### 第一条指令就是 jmp 的情况
-        machine_code = memory.get_memory_bytes(process_id, item.address, 15)
+        machine_code = memory.get_memory_bytes(process_id, item.address, 30)
         disassembled_code = compilation.disassemble_code(item.address,machine_code)
+        LOG.debug(f"disassembled_code: {disassembled_code}")
         if "jmp" in disassembled_code[item.address]:
             #### 将这条指令用nop替换掉
             machine_code = compilation.merge_machine_code([disassembled_code[item.address]])
@@ -103,8 +106,7 @@ async def code_injection(item: mode_injection):
                         LOG.debug(f"item.end_jmp: {item.end_jmp}")
                         
                     ###### 根据jmp地址裁去machine_code_array 多余的字节
-                    tmp_len_jmp = int(len(disassembled_code[i])/2)
-                    tmp_offset =int(i, 16)- int(item.address, 16) #+ tmp_len_jmp 
+                    tmp_offset =int(i, 16)- int(item.address, 16)
                     LOG.debug(f"tmp_offset: {tmp_offset}")
                     LOG.debug(f"raw machine_code_array: {machine_code_array}")
                     machine_code_array = machine_code_array[:tmp_offset]
@@ -147,11 +149,6 @@ async def code_injection(item: mode_injection):
         ## 清理注入点
         ### 获取原始机器码的长度
         raw_machine_code_len = int(len(GAME_HELPER_CHANGE_DICT[id]["restore_code"]))
-        # ### 要减去最后一条jmp指令的长度
-        # LOG.debug(f"raw_machine_code_len: {raw_machine_code_len}")
-        # raw_machine_code_len = raw_machine_code_len - int(len(compilation.merge_machine_code(item.end_jmp.code))/2)
-        
-        # LOG.debug(f"raw_machine_code_len: {raw_machine_code_len}")
         
         ### 从注入点开始填充 nop 指令
         injection.injection_code(process_id, item.address, b"\x90"*raw_machine_code_len)
