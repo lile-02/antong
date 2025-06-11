@@ -28,7 +28,6 @@ async def welcome_json():
         "message": "欢迎使用本系统",
         "version": "1.0.0",
         "links": {
-            "docs": "/docs",
-            "redoc": "/redoc"
+            "接口文档": "/redoc"
         }
     }
