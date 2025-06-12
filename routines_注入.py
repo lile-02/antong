@@ -11,7 +11,7 @@ killkiss = {
     "process_name": "PlantsVsZombies.exe", # 进程名
     "bit": "32",                           # 32/64 进程位数 
     "address": "0x8af800",                 # 16进制地址/字节数组bytearray 需要支持两种格式
-    "injection_code": ["mov dword ptr [edi + 0x5560], 1000",  
+    "injection_code": ["mov dword ptr [edi + 0x5560], 6666",  
                        "nop",
                        "nop",
                        "nop"], # 注入的汇编码，一条指令为一个元素
