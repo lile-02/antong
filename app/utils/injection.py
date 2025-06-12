@@ -27,6 +27,10 @@ def injection_code(process_id, address, machine_code):
     # 地址处理
     if isinstance(address, str):
         address = int(address, 16) if address.startswith('0x') else int(address)
+    
+    # 统一转换为指针类型(兼容32/64位)
+    address_ptr = ctypes.c_void_p(address)
+    original_address = address  # 保存原始值用于返回
 
     # 获取进程句柄
     PROCESS_ALL_ACCESS = 0x1F0FFF
@@ -40,7 +44,7 @@ def injection_code(process_id, address, machine_code):
         old_protect = wintypes.DWORD()
         if not kernel32.VirtualProtectEx(
             process_handle,
-            address,
+            address_ptr,
             len(machine_code),
             PAGE_EXECUTE_READWRITE,
             ctypes.byref(old_protect)
@@ -51,14 +55,14 @@ def injection_code(process_id, address, machine_code):
         written = ctypes.c_size_t()
         if not kernel32.WriteProcessMemory(
             process_handle,
-            address,
+            address_ptr,
             ctypes.create_string_buffer(machine_code),
             len(machine_code),
             ctypes.byref(ctypes.c_size_t())
         ):
             raise MemoryError(f"写入内存失败: {ctypes.get_last_error()}")
 
-        return address, address + len(machine_code) - 1
+        return original_address, original_address + len(machine_code) - 1
 
     finally:
         kernel32.CloseHandle(process_handle)

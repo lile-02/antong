@@ -35,8 +35,16 @@ def assemble_code(assembly, mode=DEFAULT_MODE,arch=DEFAULT_ARCH,Prefix=False):
     else:
         raise ValueError("不支持的架构类型")
     
+    LOG.debug(f"汇编代码: {assembly}")
+    
     ks = Ks(arch, mode)
-    encoding, count = ks.asm(assembly)
+    try:
+        encoding, count = ks.asm(assembly)
+        LOG.debug(f"汇编结果 - encoding: {encoding}, count: {count}")
+    except KsError as e:
+        LOG.error(f"汇编错误: {e}")
+        raise
+    
     if not Prefix:
         try:
             if encoding[0] == 0x67:
@@ -95,12 +103,23 @@ def merge_machine_code(code_list):
         str: 合并后的机器码的16进制表示字符串(无空格和小写字母)
     '''
     processed_codes = []
-    for code in code_list:
-        if is_assembly_or_machine_code(code) == "assembly":
-            code = assemble_code(code)
-            hex_code = "".join([hex(i)[2:].zfill(2) for i in code])
+    for idx, code in enumerate(code_list):
+        LOG.debug(f"处理第{idx+1}条代码: {code}")
+        code_type = is_assembly_or_machine_code(code)
+        LOG.debug(f"代码类型判断: {code_type}")
+        
+        if code_type == "assembly":
+            try:
+                code = assemble_code(code)
+                hex_code = "".join([hex(i)[2:].zfill(2) for i in code])
+                LOG.debug(f"汇编转换结果: {hex_code}")
+            except Exception as e:
+                LOG.error(f"汇编转换失败: {e}")
+                raise
         else: # 如果是机器码就直接加进去
             hex_code = code
+            LOG.debug(f"机器码直接处理: {hex_code}")
+            
         processed_codes.append(hex_code)
     return "".join(processed_codes)
 

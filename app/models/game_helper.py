@@ -24,10 +24,10 @@ class mode_injection(BaseModel): # 注入/还原
     injection_code: list[str] = Field(description="注入的汇编码或机器码，一条指令为一个元素。机器码同样是一条指令一个元素",example=["mov dword ptr [edi + 0x5560], 1000",  
 "nop","nop","nop","↓机器码表达","c78760550000e8030000","90","90","90"],)
     restore_code: list[str] | None = Field(description="（可选）还原的汇编码或机器码，一条指令为一个元素,同injection_code",default=None)
-    end_jmp: Optional[EndJmpModel] = Field(description="（可选）（如果restore_code不为空则必填）注入尾部的汇编指令（address是原来的码的地址，code一般填写一个完整的jmp 0x000000，即原来的码jmp去的地址）。单独写成一个字段是为了防止遗忘。",default=EndJmpModel())
+    end_jmp: Optional[EndJmpModel]| None = Field(description="（可选）（如果restore_code不为空则必填）注入尾部的汇编指令（address是原来的码的地址，code一般填写一个完整的jmp 0x000000，即原来的码jmp去的地址）。单独写成一个字段是为了防止遗忘。",default=EndJmpModel())
     
 class mode_injection_respond(BaseModel):
-    code: int = Field(description="响应码")
-    msg: str = Field(description="响应信息")
-    id: str = Field(description="唯一标识符")
+    code: int = Field(description="响应码",default=520)
+    msg: str | None = Field(description="响应信息",default=None)
+    id: str | None = Field(description="唯一标识符",default=None)
     state: bool | None = Field(description="注入/还原状态，True为注入,False为还原,None为未知",default=None)
