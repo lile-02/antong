@@ -10,6 +10,8 @@ from app.config import *
 
 from pymem import exception
 
+LOG.debug("game_helper 服务导入初始化")
+
 def __item_lower(item:mode_injection):
     item.address = item.address.lower()
     for i in range(len(item.injection_code)):
@@ -228,3 +230,6 @@ def code_injection_32(item:mode_injection,respond:mode_injection_respond):
 
 def code_injection_64():
     pass 
+
+
+LOG.debug("game_helper 服务导入初始化完成")

@@ -2,13 +2,16 @@ from capstone import CS_ARCH_X86, CS_MODE_32, CS_MODE_64, Cs, CsError
 from keystone import Ks, KsError
 from keystone import KS_ARCH_X86, KS_MODE_32, KS_MODE_64
 
-# 默认使用64位模式
-DEFAULT_ARCH = "x86" #KS_ARCH_X86
-DEFAULT_MODE = "64" #KS_MODE_64
 try:
     from app.utils.log import LOG
 except ModuleNotFoundError:
     from log import LOG
+    
+LOG.debug("导入编译相关模块")
+
+# 默认使用64位模式
+DEFAULT_ARCH = "x86" #KS_ARCH_X86
+DEFAULT_MODE = "64" #KS_MODE_64
 
 def assemble_code(assembly, mode=DEFAULT_MODE,arch=DEFAULT_ARCH,Prefix=False):
     '''
@@ -174,3 +177,5 @@ if __name__ == "__main__":
     print(is_assembly_or_machine_code("mov eax, 1"))  # 应该输出 assembly
     print(is_assembly_or_machine_code("B8 01 00 00 00"))  # 应该输出 machine_code
     print(is_assembly_or_machine_code(example_memory))  # 应该输出 machine_code
+
+LOG.debug("正常导入编译模块")

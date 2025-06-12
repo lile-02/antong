@@ -12,3 +12,9 @@ dist
 elevate.manifest
 log
 test*.py
+test*.spec
+*.build
+*.dist
+*.onefile-build
+nuitka-crash-report.xml
+output

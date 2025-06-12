@@ -3,14 +3,16 @@ from ctypes import wintypes
 import pymem
 
 try:
-    from app.utils.log import *
+    from app.utils.log import LOG
     import app.utils.memory as memory
 except ModuleNotFoundError:
-    from log import *
+    from log import LOG
     import memory
 
 # 定义Windows常量
 PAGE_EXECUTE_READWRITE = 0x40
+
+LOG.debug("导入代码注入模块")
 
 def injection_code(process_id, address, machine_code):
     """
@@ -66,3 +68,5 @@ def injection_code(process_id, address, machine_code):
 
     finally:
         kernel32.CloseHandle(process_handle)
+
+LOG.debug("正常导入代码注入模块")

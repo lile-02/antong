@@ -7,6 +7,8 @@ except ModuleNotFoundError:
     from log import LOG
     import compilation
 
+LOG.debug("导入内存操作模块")
+
 def get_process_id(process_name):
     """
     获取进程id
@@ -187,3 +189,5 @@ if __name__ == "__main__":
     
     
     # 008AF800
+    
+LOG.debug("内存操作模块正常导入")

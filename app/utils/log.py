@@ -44,6 +44,7 @@ os.makedirs("./log", exist_ok=True)
 LOG_PATH = f"./log/{time_now}.log"
 LOG = Log(LOG_PATH)
 del time_now
+LOG.debug("日志模块正常导入")
 
 if __name__ == "__main__":
     import time

@@ -5,7 +5,7 @@ router = APIRouter()
 
 
 @router.get("/welcome", response_class=HTMLResponse)
-async def welcome_page():
+def welcome_page():
     return """
     <html>
         <head>
@@ -23,7 +23,7 @@ async def welcome_page():
     """
 
 @router.get("/welcome/json")
-async def welcome_json():
+def welcome_json():
     return {
         "message": "欢迎使用本系统",
         "version": "1.0.0",

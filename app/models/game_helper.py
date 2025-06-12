@@ -1,6 +1,10 @@
 from pydantic import BaseModel,Field
 from typing import Optional
 
+from app.utils.log import LOG
+
+LOG.debug("game_helper 数据模型导入")
+
 class mode_memory_change(BaseModel): # 内存修改
     id: str          # （组内）唯一标识符
     process_name:str # 进程名，同一个进程会被认为是同一组
@@ -31,3 +35,6 @@ class mode_injection_respond(BaseModel):
     msg: str | None = Field(description="响应信息",default=None)
     id: str | None = Field(description="唯一标识符",default=None)
     state: bool | None = Field(description="注入/还原状态，True为注入,False为还原,None为未知",default=None)
+
+
+LOG.debug("game_helper 数据模型导入成功")
