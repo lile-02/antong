@@ -1,0 +1,16 @@
+{
+    "process_name": "PlantsVsZombies.exe",
+    "version": "1.0.0.0",
+    "bit": "32",
+    "modifications": {
+        "mod_LockSun": {
+            "address": "0x8af800",
+            "injection_code": [
+                "mov dword ptr [edi + 0x5560], 6666",
+                "nop",
+                "nop",
+                "nop"
+            ]
+        }
+    }
+}

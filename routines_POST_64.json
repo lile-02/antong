@@ -1,0 +1,14 @@
+{
+    "process_name": "EnderLiliesSteam-Win64-Shipping.exe",
+    "version": "1.0.0.0",
+    "bit": "64",
+    "modifications": {
+        "mod_UnlimitedDazhao": {
+            "address": "0x7FF62BBA8AB0",
+            "injection_code": [
+                "mov dword ptr [rcx + 0xFC], 0x64",
+                "mov eax, dword ptr [rcx + 0x000000FCh]"
+            ]
+        }
+    }
+}
