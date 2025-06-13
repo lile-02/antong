@@ -30,7 +30,7 @@ def code_injection(item: mode_injection):
     if item.bit == "32":
         game_helper.code_injection_32(item,respond)
     elif item.bit == "64":
-        game_helper.code_injection_64()    
+        game_helper.code_injection_64(item,respond)    
         
     return respond
 

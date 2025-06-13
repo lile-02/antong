@@ -7,6 +7,32 @@ GAME_HELPER_CHANGE_DICT = {}
     "injection_address": "0x000000", # 注入点jmp的注入代码地址
     "restore_code": "00000000", # 恢复码，用于恢复原有代码
     "stauts": Bool # 注入状态，0表示未注入，1表示已注入
+    # 32 位程序的寄存器
+    "register_32": {
+        "eax": "0x0",
+        "ebx": "0x0",
+        "ecx": "0x0",
+        "edx": "0x0",
+        "esi": "0x0",
+        "edi": "0x0",
+        "esp": "0x0",
+        "ebp": "0x0"
+    }
+    # 64 位程序的寄存器
+    "register_64": {
+        "rax": "0x0",
+        "rbx": "0x0",
+        "rcx": "0x0",
+        "rdx": "0x0",
+        "rsi": "0x0",
+        "rdi": "0x0",
+        "rsp": "0x0",
+        "rbp": "0x0",
+        "r8": "0x0",
+        ...
+        "r15": "0x0"
+    }
+
 }
 
 '''

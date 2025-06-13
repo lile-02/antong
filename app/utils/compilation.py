@@ -120,7 +120,12 @@ def merge_machine_code(code_list):
                 LOG.error(f"汇编转换失败: {e}")
                 raise
         else: # 如果是机器码就直接加进去
-            hex_code = code
+            # 如果是bytearray格式，则转为bytes格式
+            if isinstance(code, bytearray):
+                code = bytes(code)
+                hex_code = "".join([hex(i)[2:].zfill(2) for i in code])
+            else:
+                hex_code = code
             LOG.debug(f"机器码直接处理: {hex_code}")
             
         processed_codes.append(hex_code)
