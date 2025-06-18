@@ -2,14 +2,10 @@ from capstone import CS_ARCH_X86, CS_MODE_32, CS_MODE_64, Cs, CsError
 from keystone import Ks, KsError
 from keystone import KS_ARCH_X86, KS_MODE_32, KS_MODE_64
 
-try:
-    from app.utils.log import LOG
+from app.utils.log import LOG
 
-    import app.utils.type_analysis as type_analysis
-except ModuleNotFoundError:
-    from log import LOG
+import app.utils.type_analysis as type_analysis
 
-    import type_analysis
 
 LOG.debug("导入编译相关模块")
 
@@ -137,28 +133,6 @@ def merge_machine_code(code_list):
 
         processed_codes.append(hex_code)
     return "".join(processed_codes)
-
-
-if __name__ == "__main__":
-    example_memory = bytearray([
-        0xB8, 0x01, 0x00, 0x00, 0x00,   # mov eax, 1
-        0xC3,                           # ret
-        0x55,                           # push ebp
-        0x89, 0xE5                      # mov ebp, esp
-    ])
-
-    try:
-        nop_code = assemble_code("nop")
-        print(f"nop指令编码结果: {list(nop_code)}")
-    except KsError as e:
-        print(f"汇编nop指令错误: {e}")
-
-    start_addr = 0
-    try:
-        code = disassemble_code(start_addr, example_memory)
-        print(code)
-    except CsError as e:
-        print(f"反汇编错误: {e}")
 
 
 LOG.debug("正常导入编译模块")

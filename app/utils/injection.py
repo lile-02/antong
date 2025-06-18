@@ -2,16 +2,10 @@ import ctypes
 from ctypes import wintypes
 import pymem
 
-try:
-    from app.utils.log import LOG
+from app.utils.log import LOG
 
-    import app.utils.type_analysis as type_analysis
-    import app.utils.memory as memory
-except ModuleNotFoundError:
-    from log import LOG
-
-    import type_analysis
-    import memory
+import app.utils.type_analysis as type_analysis
+import app.utils.memory as memory
 
 # 定义Windows常量
 PAGE_EXECUTE_READWRITE = 0x40
