@@ -232,11 +232,11 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
         tmp_jmp = compilation.merge_machine_code([tmp_jmp])
 
         injection.injection_code(
-            process_id, item.address, bytes.fromhex(tmp_jmp))
+            process_id, item.address, tmp_jmp)
 
         # 注入代码
         injection.injection_code(
-            process_id, injection_mem[0], bytes.fromhex(item.injection_code))
+            process_id, injection_mem[0], item.injection_code)
 
         # 修改注册状态
         GAME_HELPER_CHANGE_DICT[id]["stauts"] = 1
@@ -251,8 +251,8 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
         LOG.debug(
             f"restore_code:{GAME_HELPER_CHANGE_DICT[id]['restore_code']}")
 
-        injection.injection_code(process_id, item.address, bytes(
-            GAME_HELPER_CHANGE_DICT[id]["restore_code"]))
+        injection.injection_code(
+            process_id, item.address, GAME_HELPER_CHANGE_DICT[id]["restore_code"])
 
         GAME_HELPER_CHANGE_DICT[id]["stauts"] = 0
 
@@ -444,7 +444,7 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
         tmp_jmp = compilation.merge_machine_code(tmp_jmp)
         # 注入代码
         injection.injection_code(
-            process_id, item.address, bytes.fromhex(tmp_jmp))
+            process_id, item.address, tmp_jmp)
 
         # LOG.debug(f"item.injection_code 真实编译")
         LOG.debug(f"raw item.injection_code: {item.injection_code}")
@@ -454,7 +454,7 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
 
         # 注入代码
         injection.injection_code(
-            process_id, injection_mem[0], bytes.fromhex(item.injection_code))
+            process_id, injection_mem[0], item.injection_code)
 
         # 修改注册状态
         GAME_HELPER_CHANGE_DICT[id]["stauts"] = 1
@@ -469,8 +469,9 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
         LOG.debug(
             f"restore_code:{GAME_HELPER_CHANGE_DICT[id]['restore_code']}")
 
-        injection.injection_code(process_id, item.address, bytes(
-            GAME_HELPER_CHANGE_DICT[id]["restore_code"]))
+        injection.injection_code(
+            process_id, item.address,
+            GAME_HELPER_CHANGE_DICT[id]["restore_code"])
 
         GAME_HELPER_CHANGE_DICT[id]["stauts"] = 0
 

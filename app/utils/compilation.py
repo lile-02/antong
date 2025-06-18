@@ -4,8 +4,12 @@ from keystone import KS_ARCH_X86, KS_MODE_32, KS_MODE_64
 
 try:
     from app.utils.log import LOG
+
+    import app.utils.type_analysis as type_analysis
 except ModuleNotFoundError:
     from log import LOG
+
+    import type_analysis
 
 LOG.debug("导入编译相关模块")
 
@@ -111,7 +115,7 @@ def merge_machine_code(code_list):
     processed_codes = []
     for idx, code in enumerate(code_list):
         LOG.debug(f"处理第{idx+1}条代码: {code}")
-        code_type = is_assembly_or_machine_code(code)
+        code_type = type_analysis.is_assembly_or_machine_code(code)
         LOG.debug(f"代码类型判断: {code_type}")
 
         if code_type == "assembly":
@@ -135,32 +139,6 @@ def merge_machine_code(code_list):
     return "".join(processed_codes)
 
 
-def is_assembly_or_machine_code(code):
-    '''
-    判断输入代码是汇编代码还是机器码
-
-    Args:
-        code: 输入的代码，可以是字符串或字节数组
-
-    Returns:
-        str: "assembly" - 汇编代码
-             "machine_code" - 机器码
-             "unknown" - 无法确定类型
-    '''
-    if isinstance(code, (bytes, bytearray)):
-        return "machine_code"
-
-    if not isinstance(code, str):
-        return "unknown"
-
-    # 检查是否是机器码（十六进制字符串）
-    if all(c in "0123456789abcdefABCDEF " for c in code):
-        return "machine_code"
-    else:
-        return "assembly"
-    # 不是机器码就是汇编码
-
-
 if __name__ == "__main__":
     example_memory = bytearray([
         0xB8, 0x01, 0x00, 0x00, 0x00,   # mov eax, 1
@@ -182,9 +160,5 @@ if __name__ == "__main__":
     except CsError as e:
         print(f"反汇编错误: {e}")
 
-    # 测试代码类型判断功能
-    print(is_assembly_or_machine_code("mov eax, 1"))  # 应该输出 assembly
-    print(is_assembly_or_machine_code("B8 01 00 00 00"))  # 应该输出 machine_code
-    print(is_assembly_or_machine_code(example_memory))  # 应该输出 machine_code
 
 LOG.debug("正常导入编译模块")
