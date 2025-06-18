@@ -1,43 +1,46 @@
 
-import logging,os,time
+import logging
+import os
+import time
 
 
 class Log:
-    def __init__(self, log_path, log_name="root",level="DEBUG"):
-        
+    def __init__(self, log_path, log_name="root", level="DEBUG"):
+
         logging.basicConfig(filename=log_path,
                             filemode='a',
                             format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                             datefmt='%Y-%m-%d %H:%M:%S',
                             level=level,
                             encoding='utf-8')
-    
+
         self.logger = logging.getLogger(log_name)
-        
+
         if log_name == "root":
             self.info("主日志服务启动")
         else:
             self.info(f"{log_name}日志服务启动")
-            
+
     def debug(self, msg):
         print("DEBUG "+str(msg))
         self.logger.debug(msg)
-        
+
     def info(self, msg):
         print("INFO "+str(msg))
         self.logger.info(msg)
-        
+
     def warning(self, msg):
         print("WARNING "+str(msg))
         self.logger.warning(msg)
-        
+
     def error(self, msg):
-        print("ERROR "+ str(msg))
+        print("ERROR " + str(msg))
         self.logger.error(msg)
-        
+
     def fatal(self, msg):
-        print("FATAL "+ str(msg))
+        print("FATAL " + str(msg))
         self.logger.fatal(msg)
+
 
 time_now = time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
 os.makedirs("./log", exist_ok=True)
@@ -54,7 +57,5 @@ if __name__ == "__main__":
     LOG = Log(log_path)
     LOG.info("日志测试")
     # 子日志写法
-    LOG_son = Log(log_path,"son")
+    LOG_son = Log(log_path, "son")
     LOG_son.info("子日志测试")
-
-    

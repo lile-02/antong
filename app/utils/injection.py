@@ -37,7 +37,8 @@ def injection_code(process_id, address, machine_code):
     # 获取进程句柄
     PROCESS_ALL_ACCESS = 0x1F0FFF
     kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
-    process_handle = kernel32.OpenProcess(PROCESS_ALL_ACCESS, False, process_id)
+    process_handle = kernel32.OpenProcess(
+        PROCESS_ALL_ACCESS, False, process_id)
     if not process_handle:
         raise MemoryError(f"无法打开进程: {ctypes.get_last_error()}")
 

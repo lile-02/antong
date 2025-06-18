@@ -22,6 +22,7 @@ def welcome_page():
     </html>
     """
 
+
 @router.get("/welcome/json")
 def welcome_json():
     return {
