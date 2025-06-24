@@ -19,7 +19,7 @@ class mode_memory_change_respond(BaseModel):
     message: str  # 响应信息
 
 
-class EndJmpModel(BaseModel):
+class EndJmpModel(BaseModel):  # BUG 没有引用aob
     address: str = Field(description="16进制地址",
                          example="0x008AF815", default="")
     code: list[str] = Field(description="指令集", example=[
@@ -32,7 +32,11 @@ class mode_injection(BaseModel):  # 注入/还原
     process_name: str = Field(
         description="进程名：同一个进程会被认为是同一组", example="PlantsVsZombies.exe")
     bit: str = Field(description="程序位数", example="32")
-    address: str = Field(description="16进制地址/字节数组", example="0x8af800")
+    aob_code: str = Field(
+        description="注入点特征码", example="8B 81 FC 00 00 00 C3")
+    # address: str = Field(description="16进制地址/字节数组", example="0x8af800")
+    override_mode: bool = Field(
+        description="覆写模式：如果True则直接覆盖原码，不另外设置内存空间和跳转", example=False)
     injection_code: list[str] = Field(description="注入的汇编码或机器码，一条指令为一个元素。机器码同样是一条指令一个元素", example=["mov dword ptr [edi + 0x5560], 1000",
                                                                                                   "nop", "nop", "nop", "↓机器码表达", "c78760550000e8030000", "90", "90", "90"],)
     restore_code: list[str] | None = Field(
