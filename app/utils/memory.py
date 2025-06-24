@@ -83,7 +83,155 @@ def get_mem_address(process_id, offset):  # TODO 目前只支持32位，需要�
     return address
 
 
-def get_memory_bytes(process_id, address, length=1):
+def __parse_pattern(aob_code):
+    """解析特征码字符串为模式列表（支持通配符?和??）"""
+    pattern = []
+    for part in aob_code.split():
+        if part == '?' or part == '??':
+            pattern.append(None)
+        else:
+            pattern.append(int(part, 16))
+    return pattern
+
+
+def __find_longest_continuous_subpattern(pattern):
+    """查找模式中最长的连续确定字节序列"""
+    max_length = 0
+    max_start = 0
+    current_length = 0
+    current_start = -1
+
+    for i, byte in enumerate(pattern):
+        if byte is not None:
+            if current_length == 0:
+                current_start = i
+                current_length = 1
+            else:
+                current_length += 1
+        else:
+            if current_length > max_length:
+                max_length = current_length
+                max_start = current_start
+            current_length = 0
+
+    # 检查最后一段
+    if current_length > max_length:
+        max_length = current_length
+        max_start = current_start
+
+    return pattern[max_start:max_start+max_length], max_start
+
+
+def __aob_scan(pm, start, end, aob_code):
+    """
+    高效搜索特征码
+    :param pm: pymem.Pymem实例
+    :param start: 搜索起始地址
+    :param end: 搜索结束地址
+    :param aob_code: 特征码字符串（如"41 89 48 34 49 8B C8"）
+    :return: 匹配地址或None
+    """
+    # 解析特征码
+    pattern = __parse_pattern(aob_code)
+    pattern_len = len(pattern)
+    if pattern_len == 0:
+        return None
+
+    # 查找最长连续确定字节序列
+    sub_pattern, sub_start_idx = __find_longest_continuous_subpattern(pattern)
+    sub_len = len(sub_pattern) if sub_pattern else 0
+
+    # 处理全通配符情况
+    if sub_len == 0:
+        if start <= end - pattern_len:
+            return start
+        return None
+
+    # 计算块大小和重叠区域
+    overlap = pattern_len - 1
+    block_size = max(1024 * 1024, pattern_len * 2)  # 最小块大小为模式长度的两倍
+
+    current_addr = start
+    while current_addr < end:
+        # 计算当前块结束地址
+        chunk_end = min(current_addr + block_size, end)
+        chunk_size = chunk_end - current_addr
+
+        # 跳过过小的块
+        if chunk_size < pattern_len:
+            current_addr = chunk_end
+            continue
+
+        try:
+            # 读取内存块
+            chunk = pm.read_bytes(current_addr, chunk_size)
+        except Exception:
+            current_addr = chunk_end
+            continue
+
+        # 在块中搜索子模式
+        sub_bytes = bytes(sub_pattern)
+        offset = 0
+        while offset < len(chunk) - sub_len + 1:
+            # 使用快速搜索算法定位子模式
+            pos = chunk.find(sub_bytes, offset)
+            if pos == -1:
+                break
+
+            # 计算完整模式起始地址
+            match_addr = current_addr + pos - sub_start_idx
+
+            # 验证地址有效性
+            if match_addr < start or match_addr + pattern_len > end:
+                offset = pos + 1
+                continue
+
+            # 验证地址是否在当前块有效范围内
+            if match_addr < current_addr:
+                offset = pos + 1
+                continue
+
+            # 读取完整模式数据
+            try:
+                start_in_chunk = match_addr - current_addr
+                data = chunk[start_in_chunk:start_in_chunk + pattern_len]
+            except IndexError:
+                offset = pos + 1
+                continue
+
+            # 验证完整模式
+            valid = True
+            for i in range(pattern_len):
+                if pattern[i] is not None and data[i] != pattern[i]:
+                    valid = False
+                    break
+
+            if valid:
+                return match_addr
+
+            offset = pos + 1
+
+        # 移动到下一个块（考虑重叠）
+        current_addr += block_size - overlap
+
+    return None
+
+
+def get_address_by_aob(process_id, aob):
+    # 使用 aob 搜索
+    # 获得进程的基地址
+    pm = pymem.Pymem(process_id)
+    base_address = pm.process_base.lpBaseOfDll
+    LOG.debug(f"process base_address: {base_address}（{hex(base_address)}）")
+    LOG.debug(f"搜索特征码: {aob}")
+    end_address = 0x7FFFFFFFFFFF  # 最大地址
+
+    address = __aob_scan(pm, base_address, end_address, aob)
+    address = hex(address)
+    return address
+
+
+def get_memory_bytes(process_id, address="", length=1):
     """
     读取指定内存地址的原始字节
 
@@ -91,6 +239,7 @@ def get_memory_bytes(process_id, address, length=1):
         process_id (int): 目标进程ID
         address (int): 要读取的内存地址
         length (int): 要读取的字节长度，默认为1
+        aob (str): 如果 aob 不为 None ，则使用 aob 搜索
 
     Returns:
         bytearray: 读取到的原始字节数组(可变)

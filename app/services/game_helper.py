@@ -13,7 +13,6 @@ LOG.debug("game_helper 服务导入初始化")
 
 
 def __item_lower(item: mode_injection):
-    item.address = item.address.lower()
     for i in range(len(item.injection_code)):
         item.injection_code[i] = item.injection_code[i].lower()
 
@@ -41,9 +40,13 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
     # BUG 如果是异步执行，在执行这段函数时，这里如果被其他地方修改，可能会导致bug
     compilation.DEFAULT_MODE = "32"
 
+    # PERF 应该有一个接口一键提前注册了，这样修改生效会快一点。但是这里仍然保留自动注册，是为了防止那个接口出问题。
     # 注册id
     id = f"{item.process_name}_{item.id}"
     respond.id = id
+
+    if GAME_HELPER_CHANGE_DICT.get(id) == None:
+        GAME_HELPER_CHANGE_DICT[id] = {}
 
     LOG.debug(f"get item: {item}")
 
@@ -55,12 +58,23 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
     # BUG 这个处理的太早了，应该往后一些才处理
 
     # 取得进程ID
-    try:
-        process_id = memory.get_process_id(item.process_name)
-    except exception.ProcessError as e:
-        respond.code = 500
-        respond.msg = "game process not found"
-        return respond
+    if GAME_HELPER_CHANGE_DICT[id].get("process_id") == None:
+        try:
+            GAME_HELPER_CHANGE_DICT[id]["process_id"] = memory.get_process_id(
+                item.process_name)
+        except exception.ProcessError as e:
+            respond.code = 500
+            respond.msg = "game process not found"
+            return respond
+
+    process_id = GAME_HELPER_CHANGE_DICT[id]["process_id"]
+
+    # 处理注入点，记录在注册id里
+    # 如果不存在address的记录，则尝试寻找aob_code
+    if GAME_HELPER_CHANGE_DICT[id].get("injection_address") == None:
+        GAME_HELPER_CHANGE_DICT[id]["injection_address"] = memory.get_address_by_aob(
+            process_id, item.aob_code)
+    injection_address = GAME_HELPER_CHANGE_DICT[id]["injection_address"]
 
     # 判断是否拥有 restore_code 字段
     if item.restore_code == None:
@@ -70,20 +84,21 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
         至少读取n*15字节
         '''
         # 第一条指令就是 jmp 的情况
-        machine_code = memory.get_memory_bytes(process_id, item.address, 30)
+        machine_code = memory.get_memory_bytes(
+            process_id, injection_address, 30)
         disassembled_code = compilation.disassemble_code(
-            item.address, machine_code)
+            injection_address, machine_code)
         LOG.debug(f"disassembled_code: {disassembled_code}")
-        if "jmp" in disassembled_code[item.address]:
+        if "jmp" in disassembled_code[injection_address]:
             # 将这条指令用nop替换掉
             machine_code = compilation.merge_machine_code(
-                [disassembled_code[item.address]])
+                [disassembled_code[injection_address]])
             injection.injection_code(
-                process_id, item.address, b"\x90"*int(len(machine_code)/2))
+                process_id, injection_address, b"\x90"*int(len(machine_code)/2))
 
         # 最多读取一定字节，防止无限循环
         max_bytes = 3000
-        start_address = int(item.address, 16)
+        start_address = int(injection_address, 16)
         item.restore_code = []
         machine_code_array = bytearray()
         flag_found = False
@@ -95,7 +110,7 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
 
             # 汇编机器码
             disassembled_code = compilation.disassemble_code(
-                int(item.address, 16), machine_code_array)
+                int(injection_address, 16), machine_code_array)
 
             # LOG.debug(f"disassembled_code: {disassembled_code}")
 
@@ -113,7 +128,7 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
                         LOG.debug(f"item.end_jmp: {item.end_jmp}")
 
                     # 根据jmp地址裁去machine_code_array 多余的字节
-                    tmp_offset = int(i, 16) - int(item.address, 16)
+                    tmp_offset = int(i, 16) - int(injection_address, 16)
                     LOG.debug(f"tmp_offset: {tmp_offset}")
                     LOG.debug(f"raw machine_code_array: {machine_code_array}")
                     machine_code_array = machine_code_array[:tmp_offset]
@@ -140,16 +155,13 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
     else:
         pass
 
-    # 依据注册内容进行注入/还原
-    if GAME_HELPER_CHANGE_DICT.get(id) == None or GAME_HELPER_CHANGE_DICT[id]["stauts"] == 0:
+    GAME_HELPER_CHANGE_DICT[id]["restore_code"] = machine_code_array
 
-        # 注册键
-        if GAME_HELPER_CHANGE_DICT.get(id) == None:
-            GAME_HELPER_CHANGE_DICT[id] = {
-                "injection_address": "0x000000",
-                "restore_code": machine_code_array,
-                "stauts": 0,
-            }
+    if GAME_HELPER_CHANGE_DICT[id].get("stauts") == None:
+        GAME_HELPER_CHANGE_DICT[id]["stauts"] = 0
+
+    # 依据注册内容进行注入/还原
+    if GAME_HELPER_CHANGE_DICT[id]["stauts"] == 0:
 
         # 清理注入点
         # 获取原始机器码的长度
@@ -158,7 +170,7 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
 
         # 从注入点开始填充 nop 指令
         injection.injection_code(
-            process_id, item.address, b"\x90"*raw_machine_code_len)
+            process_id, injection_address, b"\x90"*raw_machine_code_len)
 
         # 添加 跳回 item.end_jmp 的jmp指令 到注入代码结尾
         if item.end_jmp.address != "":
@@ -225,14 +237,14 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
         LOG.debug(f"item.injection_code: {item.injection_code}")
 
         # 注入点设置跳转
-        x1 = int(item.address, 16)
+        x1 = int(injection_address, 16)
         x2 = int(injection_mem[0], 16)
         tmp_offset = x2 - x1
         tmp_jmp = f"jmp {tmp_offset}"
         tmp_jmp = compilation.merge_machine_code([tmp_jmp])
 
         injection.injection_code(
-            process_id, item.address, tmp_jmp)
+            process_id, injection_address, tmp_jmp)
 
         # 注入代码
         injection.injection_code(
@@ -252,7 +264,7 @@ def code_injection_32(item: mode_injection, respond: mode_injection_respond):
             f"restore_code:{GAME_HELPER_CHANGE_DICT[id]['restore_code']}")
 
         injection.injection_code(
-            process_id, item.address, GAME_HELPER_CHANGE_DICT[id]["restore_code"])
+            process_id, injection_address, GAME_HELPER_CHANGE_DICT[id]["restore_code"])
 
         GAME_HELPER_CHANGE_DICT[id]["stauts"] = 0
 
@@ -271,8 +283,10 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
     id = f"{item.process_name}_{item.id}"
     respond.id = id
 
-    LOG.debug(f"get item: {item}")
+    if GAME_HELPER_CHANGE_DICT.get(id) == None:
+        GAME_HELPER_CHANGE_DICT[id] = {}
 
+    LOG.debug(f"get item: {item}")
     # 预处理
     # 全小写
     __item_lower(item)
@@ -281,35 +295,52 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
     # BUG 这个处理的太早了，应该往后一些才处理
 
     # 取得进程ID
-    try:
-        process_id = memory.get_process_id(item.process_name)
-    except exception.ProcessError as e:
-        respond.code = 500
-        respond.msg = "game process not found"
-        return respond
+    if GAME_HELPER_CHANGE_DICT[id].get("process_id") == None:
+        try:
+            GAME_HELPER_CHANGE_DICT[id]["process_id"] = memory.get_process_id(
+                item.process_name)
+        except exception.ProcessError as e:
+            respond.code = 500
+            respond.msg = "game process not found"
+            return respond
+
+    process_id = GAME_HELPER_CHANGE_DICT[id]["process_id"]
+
+    # 处理注入点，记录在注册id里
+    # 如果不存在address的记录，则尝试寻找aob_code
+    if GAME_HELPER_CHANGE_DICT[id].get("restore_address") == None:
+        GAME_HELPER_CHANGE_DICT[id]["restore_address"] = memory.get_address_by_aob(
+            process_id, item.aob_code)
+
+    restore_address = GAME_HELPER_CHANGE_DICT[id]["restore_address"]
+    LOG.debug(f"restore_address: {restore_address}")
+
+    if GAME_HELPER_CHANGE_DICT[id].get("stauts") == None:
+        GAME_HELPER_CHANGE_DICT[id]["stauts"] = 0
 
     # 判断是否拥有 restore_code 字段
-    if item.restore_code == None:
+    if item.restore_code == None and GAME_HELPER_CHANGE_DICT[id]["stauts"] == 0:
         '''
         获取注入点的那条指令，x86 一条指令最长15字节
         因此为确保读取到确保能至少读到n条指令
         至少读取n*15字节
         '''
         # 第一条指令就是 jmp 的情况
-        machine_code = memory.get_memory_bytes(process_id, item.address, 30)
+        machine_code = memory.get_memory_bytes(
+            process_id, restore_address, 30)
         disassembled_code = compilation.disassemble_code(
-            item.address, machine_code)
+            restore_address, machine_code)
         LOG.debug(f"disassembled_code: {disassembled_code}")
-        if "jmp" in disassembled_code[item.address]:
+        if "jmp" in disassembled_code[restore_address]:
             # 将这条指令用nop替换掉
             machine_code = compilation.merge_machine_code(
-                [disassembled_code[item.address]])
+                [disassembled_code[restore_address]])
             injection.injection_code(
-                process_id, item.address, b"\x90"*int(len(machine_code)/2))
+                process_id, restore_address, b"\x90"*int(len(machine_code)/2))
 
         # 最多读取一定字节，防止无限循环
         max_bytes = 3000
-        start_address = int(item.address, 16)
+        start_address = int(restore_address, 16)
         item.restore_code = []
         machine_code_array = bytearray()
         flag_found = False
@@ -321,7 +352,7 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
 
             # 汇编机器码
             disassembled_code = compilation.disassemble_code(
-                item.address, machine_code_array)
+                restore_address, machine_code_array)
 
             # LOG.debug(f"disassembled_code: {disassembled_code}")
 
@@ -339,7 +370,7 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
                         LOG.debug(f"item.end_jmp: {item.end_jmp}")
 
                     # 根据jmp地址裁去machine_code_array 多余的字节
-                    tmp_offset = int(i, 16) - int(item.address, 16)
+                    tmp_offset = int(i, 16) - int(restore_address, 16)
                     LOG.debug(f"tmp_offset: {tmp_offset}")
                     LOG.debug(f"raw machine_code_array: {machine_code_array}")
                     machine_code_array = machine_code_array[:tmp_offset]
@@ -365,18 +396,11 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
 
     else:
         pass
+    if GAME_HELPER_CHANGE_DICT[id].get("restore_code") == None:
+        GAME_HELPER_CHANGE_DICT[id]["restore_code"] = machine_code_array
 
     # 依据注册内容进行注入/还原
-    if GAME_HELPER_CHANGE_DICT.get(id) == None or GAME_HELPER_CHANGE_DICT[id]["stauts"] == 0:
-
-        # 注册键
-        if GAME_HELPER_CHANGE_DICT.get(id) == None:
-            GAME_HELPER_CHANGE_DICT[id] = {
-                "injection_address": "0x000000",
-                "restore_code": machine_code_array,
-                "stauts": 0,
-            }
-
+    if GAME_HELPER_CHANGE_DICT[id]["stauts"] == 0:
         # 假编译，获得指令长度
         # LOG.debug(f"item.injection_code 假编译，获得指令长度")
         # tmp_injection_code = compilation.merge_machine_code(item.injection_code)
@@ -385,9 +409,9 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
         # 添加 跳回 item.end_jmp 的jmp指令 到注入代码结尾
         if item.end_jmp.address != "":
             # 添加至注入代码中
-            item.injection_code.append("48FF2500000000")
+            item.injection_code.append("FF2500000000")
             item.injection_code.append(
-                f"{__convert_hex_structure(item.address)}")
+                f"{__convert_hex_structure(restore_address)}")
         else:
             # 如果是空的，肯定是之前有什么地方错了
             respond.code = 400
@@ -395,6 +419,7 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
             return respond
 
         # 假编译
+        LOG.debug(f"假编译")
         tmp_injection_code = compilation.merge_machine_code(
             item.injection_code)
 
@@ -403,50 +428,67 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
         LOG.debug(f"injection_code_len: {injection_code_len}")
         injection_mem = memory.allocate_memory(process_id, injection_code_len)
 
-        GAME_HELPER_CHANGE_DICT[id]["injection_address"] = injection_mem[0]
+        # GAME_HELPER_CHANGE_DICT[id]["injection_address"] = injection_mem[0]
 
         # 清理申请空间
         injection.injection_code(
             process_id, injection_mem[0], b"\x90"*injection_code_len)
 
         # BUG 如果原代码太短，则会破坏原代码之外的代码
-        # 注入点设置跳转
+        LOG.debug("注入点设置跳转")
         tmp_jmp = []
         tmp_offset = "00000000"
-        tmp_jmp.append(f"48FF25{tmp_offset}")
+        tmp_jmp.append(f"FF25{tmp_offset}")
         tmp_jmp.append(f"{__convert_hex_structure(injection_mem[0])}")
 
         tmp_jmp_len = len(compilation.merge_machine_code(tmp_jmp))
 
         # 判断跳转是否比原代码长
-        if tmp_jmp_len > int(item.address, 16)-int(item.end_jmp.address, 16):
-            # 如果长，则额外添加原来的跳转
+        if tmp_jmp_len > int(restore_address, 16)-int(item.end_jmp.address, 16):
+            # 如果长，则额外添加原来的跳转,即不从注入点跳回去了。
             LOG.debug(f"跳转的jmp比原代码长。")
             for i in item.end_jmp.code:
-                item.injection_code.insert(-2, i)
+                # 如果 i 是以jmp 0x开头的,则直接将地址转换成机器码
+                if "jmp 0x" in i:
+                    # 获取小端序地址
+                    i = i.replace("jmp ", "")
+                    i = __convert_hex_structure(i)
 
-                i = compilation.merge_machine_code([i])
-                GAME_HELPER_CHANGE_DICT[id]["restore_code"].extend(
-                    bytearray.fromhex(i))
+                    # 修正跳转
+                    i = f"FF2500000000{i}"
+                    item.injection_code.insert(-2, i)
+
+                    # 原跳转的机器码
+                    i = memory.get_memory_bytes(
+                        process_id, item.end_jmp.address, 8)
+                    GAME_HELPER_CHANGE_DICT[id]["restore_code"].extend(i)
+                else:
+                    item.injection_code.insert(-2, i)
+
+                    i = compilation.merge_machine_code([i])
+                    GAME_HELPER_CHANGE_DICT[id]["restore_code"].extend(
+                        bytearray.fromhex(i))
 
         else:
             pass
 
+        LOG.debug("清理注入点")
         # 清理注入点
         # 获取原始机器码的长度
         raw_machine_code_len = int(
             len(GAME_HELPER_CHANGE_DICT[id]["restore_code"]))
 
+        LOG.debug("从注入点开始填充 nop 指令")
         # 从注入点开始填充 nop 指令
         injection.injection_code(
-            process_id, item.address, b"\x90"*raw_machine_code_len)
+            process_id, restore_address, b"\x90"*raw_machine_code_len)
 
         tmp_jmp = compilation.merge_machine_code(tmp_jmp)
         # 注入代码
         injection.injection_code(
-            process_id, item.address, tmp_jmp)
+            process_id, restore_address, tmp_jmp)
 
-        # LOG.debug(f"item.injection_code 真实编译")
+        LOG.debug(f"真实编译")
         LOG.debug(f"raw item.injection_code: {item.injection_code}")
         item.injection_code = compilation.merge_machine_code(
             item.injection_code)
@@ -463,6 +505,7 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
         respond.msg = "success"
         respond.state = True if GAME_HELPER_CHANGE_DICT[id]["stauts"] == 1 else False
         return respond
+
     else:
         # 不是注入状态就还原
         LOG.debug(f"restore injection: {GAME_HELPER_CHANGE_DICT[id]}")
@@ -470,7 +513,7 @@ def code_injection_64(item: mode_injection, respond: mode_injection_respond):
             f"restore_code:{GAME_HELPER_CHANGE_DICT[id]['restore_code']}")
 
         injection.injection_code(
-            process_id, item.address,
+            process_id, restore_address,
             GAME_HELPER_CHANGE_DICT[id]["restore_code"])
 
         GAME_HELPER_CHANGE_DICT[id]["stauts"] = 0
