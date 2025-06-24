@@ -2,59 +2,71 @@ import tkinter as tk
 from tkinter import messagebox
 import requests
 import json
-
+from typing import Dict, List
 from app.models.game_helper import *
 
 ip = "127.0.0.1"
 port = 8906
 
-pvz_json = json.load(open("./routines_POST_32.json", "r", encoding="utf-8"))
-print(pvz_json)
 
-pvz_id = "mod_LockSun"
-pvz_LockSun = mode_injection(
-    id=pvz_id,
-    process_name=pvz_json["process_name"],
-    bit=pvz_json["bit"],
-    address=pvz_json["modifications"][pvz_id]["address"],
-    injection_code=pvz_json["modifications"][pvz_id]["injection_code"]
-).model_dump()
+def load_modifications(json_path: str) -> List[Dict]:
+    """加载JSON文件并返回排序后的修改项列表"""
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
 
-endlilys_json = json.load(
-    open("./routines_POST_64.json", "r", encoding="utf-8"))
-
-endlilys_id = "mod_UnlimitedDazhao"
-endlilys_unlimited_dazhao = mode_injection(
-    id=endlilys_id,
-    process_name=endlilys_json["process_name"],
-    bit=endlilys_json["bit"],
-    address=endlilys_json["modifications"][endlilys_id]["address"],
-    injection_code=endlilys_json["modifications"][endlilys_id]["injection_code"]
-).model_dump()
+    # 过滤掉hidden为true的修改项并按index排序
+    modifications = [
+        {"id": mod_id, **mod_data}
+        for mod_id, mod_data in data["modifications"].items()
+    ]
+    return modifications
 
 
-def send_post_request(payload):
+def create_injection_payload(json_data: Dict, mod_id: str, mod_data: Dict) -> Dict:
+    """创建mode_injection实例并转换为字典"""
+    return mode_injection(
+        id=mod_id,
+        process_name=json_data["process_name"],
+        bit=json_data["bit"],
+        override_mode=mod_data["override_mode"],
+        injection_code=mod_data["injection_code"],
+        restore_code=mod_data.get("restore_code"),
+        aob_code=mod_data["aob_code"]
+    ).model_dump()
+
+
+def send_post_request(payload: Dict):
+    """发送POST请求到服务器"""
     url = f"http://{ip}:{port}/game_helper/injection"
     try:
-        post = requests.post(url, json=payload)
-        messagebox.showinfo("响应", post.text)
+        response = requests.post(url, json=payload)
+        messagebox.showinfo("响应", response.text)
     except Exception as e:
         messagebox.showerror("错误", f"请求失败: {str(e)}")
 
 
-# 创建主窗口
-root = tk.Tk()
-root.title("POST请求工具")
-root.attributes('-topmost', True)  # 设置窗口置顶
+def create_gui(json_path: str):
+    """创建GUI界面"""
+    json_data = json.load(open(json_path, "r", encoding="utf-8"))
+    modifications = load_modifications(json_path)
 
-# 添加按钮
-btn_pvz_1 = tk.Button(root, text="【植物大战僵尸杂交版2.7】锁定9999阳光",
-                      command=lambda: send_post_request(pvz_LockSun))
-btn_pvz_1.pack(pady=20)
+    root = tk.Tk()
+    root.title(f"{json_data['process_name']} 修改工具")
+    root.attributes('-topmost', True)
 
-btn_endlilys = tk.Button(root, text="【终焉之莉莉】无限大招",
-                         command=lambda: send_post_request(endlilys_unlimited_dazhao))
-btn_endlilys.pack(pady=20)
+    for mod in modifications:
+        payload = create_injection_payload(json_data, mod["id"], mod)
+        btn = tk.Button(
+            root,
+            text=mod["name"],
+            command=lambda p=payload: send_post_request(p)
+        )
+        btn.pack(pady=10)
 
-# 运行主循环
-root.mainloop()
+    root.mainloop()
+
+
+# 主程序
+if __name__ == "__main__":
+    # 可以根据需要加载不同的JSON文件
+    create_gui("./routines_POST_64.json")
