@@ -22,23 +22,23 @@ class Log:
             self.info(f"{log_name}日志服务启动")
 
     def debug(self, msg):
-        print("DEBUG "+str(msg))
+        print(self.logger.name+" DEBUG "+str(msg))
         self.logger.debug(msg)
 
     def info(self, msg):
-        print("INFO "+str(msg))
+        print(self.logger.name+" INFO "+str(msg))
         self.logger.info(msg)
 
     def warning(self, msg):
-        print("WARNING "+str(msg))
+        print(self.logger.name+" WARNING "+str(msg))
         self.logger.warning(msg)
 
     def error(self, msg):
-        print("ERROR " + str(msg))
+        print(self.logger.name+" ERROR " + str(msg))
         self.logger.error(msg)
 
     def fatal(self, msg):
-        print("FATAL " + str(msg))
+        print(self.logger.name+" FATAL " + str(msg))
         self.logger.fatal(msg)
 
 

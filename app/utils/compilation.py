@@ -9,12 +9,24 @@ import app.utils.type_analysis as type_analysis
 
 LOG.debug("导入编译相关模块")
 
+
+def __log_decorator(func):
+    # 模块内的日志装饰器
+    LOG.logger.name = "utils.compilation."
+
+    def wrapper(*args, **kwargs):
+        LOG.debug(f"调用 {func.__name__} 函数")
+        return func(*args, **kwargs)
+    return wrapper
+
+
 # 默认使用64位模式
 DEFAULT_ARCH = "x86"  # KS_ARCH_X86
 DEFAULT_MODE = "64"  # KS_MODE_64
 
 
-def assemble_code(assembly, mode=DEFAULT_MODE, arch=DEFAULT_ARCH, Prefix=False):
+@__log_decorator
+def assemble_code(assembly, address, mode=DEFAULT_MODE, arch=DEFAULT_ARCH, Prefix=False):
     '''
     将汇编代码转换为机器码
 
@@ -59,6 +71,7 @@ def assemble_code(assembly, mode=DEFAULT_MODE, arch=DEFAULT_ARCH, Prefix=False):
     return bytes(encoding)
 
 
+@__log_decorator
 def disassemble_code(base_address, machine_code, mode=DEFAULT_MODE, arch=DEFAULT_ARCH):
     '''
     将机器码反汇编为汇编代码
@@ -98,6 +111,7 @@ def disassemble_code(base_address, machine_code, mode=DEFAULT_MODE, arch=DEFAULT
     return disassembly
 
 
+@__log_decorator
 def merge_machine_code(code_list):
     '''
     处理代码列表(汇编或机器码)，返回合并后的机器码的16进制表示字符串

@@ -25,14 +25,16 @@ def memory_change(item: mode_memory_change):
 
 # BUG 程序必须和游戏进程同时启动/同时关闭，否则就会导致逻辑混乱。
 # BUG 没做内存回收，反复开关（几百次）会导致内存溢出
+@__log_decorator
 @router.post("/injection", response_model=mode_injection_respond)
 def code_injection(item: mode_injection):
     respond = mode_injection_respond(code=422, id=None, msg="Invalid")
 
     if item.bit == "32":
-        game_helper.code_injection_32(item, respond)
+        LOG.debug(f"32位注入：{item}")
     elif item.bit == "64":
         game_helper.code_injection_64(item, respond)
+        LOG.debug(f"64位注入：{item}")
 
     return respond
 

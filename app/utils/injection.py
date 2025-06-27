@@ -13,6 +13,17 @@ PAGE_EXECUTE_READWRITE = 0x40
 LOG.debug("导入代码注入模块")
 
 
+def __log_decorator(func):
+    # 模块内的日志装饰器
+    LOG.logger.name = "utils.injection."
+
+    def wrapper(*args, **kwargs):
+        LOG.debug(f"调用 {func.__name__} 函数")
+        return func(*args, **kwargs)
+    return wrapper
+
+
+@__log_decorator
 def injection_code(process_id, address, machine_code):
     """
     注入代码(完全基于kernel32 API实现)

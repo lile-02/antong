@@ -7,6 +7,17 @@ import app.utils.compilation as compilation
 LOG.debug("导入内存操作模块")
 
 
+def __log_decorator(func):
+    # 模块内的日志装饰器
+    LOG.logger.name = "utils.memory."
+
+    def wrapper(*args, **kwargs):
+        LOG.debug(f"调用 {func.__name__} 函数")
+        return func(*args, **kwargs)
+    return wrapper
+
+
+@__log_decorator
 def get_process_id(process_name):
     """
     获取进程id
@@ -43,6 +54,7 @@ def get_process_id(process_name):
         raise
 
 
+@__log_decorator
 def get_mem_address(process_id, offset):  # TODO 目前只支持32位，需要支持64位
     """
     获取内存地址
@@ -83,6 +95,7 @@ def get_mem_address(process_id, offset):  # TODO 目前只支持32位，需要�
     return address
 
 
+@__log_decorator
 def __parse_pattern(aob_code):
     """解析特征码字符串为模式列表（支持通配符?和??）"""
     pattern = []
@@ -94,6 +107,7 @@ def __parse_pattern(aob_code):
     return pattern
 
 
+@__log_decorator
 def __find_longest_continuous_subpattern(pattern):
     """查找模式中最长的连续确定字节序列"""
     max_length = 0
@@ -122,6 +136,7 @@ def __find_longest_continuous_subpattern(pattern):
     return pattern[max_start:max_start+max_length], max_start
 
 
+@__log_decorator
 def __aob_scan(pm, start, end, aob_code):
     """
     高效搜索特征码
@@ -217,6 +232,7 @@ def __aob_scan(pm, start, end, aob_code):
     return None
 
 
+@__log_decorator
 def get_address_by_aob(process_id, aob):
     # 使用 aob 搜索
     # 获得进程的基地址
@@ -231,6 +247,7 @@ def get_address_by_aob(process_id, aob):
     return address
 
 
+@__log_decorator
 def get_memory_bytes(process_id, address="", length=1):
     """
     读取指定内存地址的原始字节
@@ -297,6 +314,7 @@ def get_code_block(process_id, address):
     pass
 
 
+@__log_decorator
 def allocate_memory(process_id, length):
     '''
     申请一块内存空间
