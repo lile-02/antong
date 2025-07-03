@@ -31,4 +31,55 @@ def is_assembly_or_machine_code(code):
     # 不是机器码就是汇编码
 
 
+@log_decorator("utils.type_analysis")
+def hex_check(hex_str):
+    '''
+    统一内存地址格式为python的16进制类型
+
+    Args:
+        hex_str: 内存地址字符串，可以是16进制字符串或整数
+    Returns:
+        int: 整数，如果输入参数类型错误则抛出异常
+    '''
+    # 0x、0o、0b 是源代码中的字面量表示法，Python 在运行时将它们统一解析为 int 类型的值，逻辑上等价于对应的十进制数，但内存中以二进制形式存储（对用户透明）。
+
+    if isinstance(hex_str, str):
+        hex_str = hex_str.strip()
+        if hex_str.startswith("0x") or hex_str.startswith("0X"):
+            hex_str = hex_str[2:]
+        if all(c in "0123456789abcdefABCDEF" for c in hex_str):
+            return int(hex_str, 16)
+        else:
+            return None
+    elif isinstance(hex_str, int):
+        return hex_str
+    else:
+        raise TypeError("hex_check 输入参数类型错误：{hex_str}")
+
+
+@log_decorator("utils.type_analysis")
+def oct_check(oct_str):
+    '''
+    统一内存地址格式为python的8进制类型
+
+    Args:
+        oct_str: 内存地址字符串，可以是8进制字符串或整数
+    Returns:
+        int: 整数，如果输入参数类型错误则抛出异常
+    '''
+
+    if isinstance(oct_str, str):
+        oct_str = oct_str.strip()
+        if oct_str.startswith("0o") or oct_str.startswith("0O"):
+            oct_str = oct_str[2:]
+        if all(c in "01234567" for c in oct_str):
+            return int(oct_str, 8)
+        else:
+            return None
+    elif isinstance(oct_str, int):
+        return oct_str
+    else:
+        raise TypeError("oct_check 输入参数类型错误：{oct_str}")
+
+
 LOG.debug("类型分析模块正常导入")
