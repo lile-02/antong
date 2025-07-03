@@ -44,7 +44,7 @@ def get_process_id(process_name):
 
 
 @log_decorator("utils.memory")
-def get_mem_address(process_id, offset):  # TODO 目前只支持32位，需要支持64位
+def get_mem_address(process_id, offset):
     """
     获取内存地址
 
@@ -63,8 +63,8 @@ def get_mem_address(process_id, offset):  # TODO 目前只支持32位，需要�
     base_address = pm.process_base.lpBaseOfDll
     LOG.debug(f"base_address: {base_address}（{hex(base_address)}）")
 
-    address = pm.read_int(base_address + offset[0])
-    LOG.debug(f"基地址指向（值）: {address}({hex(address)})")
+    address = base_address + offset[0]
+    LOG.debug(f"基地址指向: {address}({hex(address)})")
     # 计算偏移地址
     # 偏移地址
     for i in range(1, len(offset)-1):
