@@ -2,7 +2,7 @@ from capstone import CS_ARCH_X86, CS_MODE_32, CS_MODE_64, Cs, CsError
 from keystone import Ks, KsError
 from keystone import KS_ARCH_X86, KS_MODE_32, KS_MODE_64
 
-from app.utils.log import LOG
+from app.utils.log import LOG, log_decorator
 
 import app.utils.type_analysis as type_analysis
 
@@ -22,6 +22,7 @@ def assemble_code(assembly, address, mode=DEFAULT_MODE, arch=DEFAULT_ARCH, Prefi
 
     Args:
         assembly: 汇编代码字符串
+        address (str): 0x十六进制字符串 
         arch: 架构类型，默认为x86
         mode: 模式，默认为32位
         Prefix: 地址大小前缀，默认为False
@@ -45,7 +46,7 @@ def assemble_code(assembly, address, mode=DEFAULT_MODE, arch=DEFAULT_ARCH, Prefi
 
     ks = Ks(arch, mode)
     try:
-        encoding, count = ks.asm(assembly)
+        encoding, count = ks.asm(assembly, address)
         LOG.debug(f"汇编结果 - encoding: {encoding}, count: {count}")
     except KsError as e:
         LOG.error(f"汇编错误: {e}")
@@ -102,12 +103,13 @@ def disassemble_code(base_address, machine_code, mode=DEFAULT_MODE, arch=DEFAULT
 
 
 @log_decorator("utils.compilation")
-def merge_machine_code(code_list):
+def merge_machine_code(code_list, address=0x1000):
     '''
     处理代码列表(汇编或机器码)，返回合并后的机器码的16进制表示字符串
 
     Args:
         code_list: 代码列表，可以是汇编或机器码
+        address: 起始地址，默认为0x1000
 
     Returns:
         str: 合并后的机器码的16进制表示字符串(无空格和小写字母)
@@ -120,7 +122,7 @@ def merge_machine_code(code_list):
 
         if code_type == "assembly":
             try:
-                code = assemble_code(code)
+                code = assemble_code(code, address)
                 hex_code = "".join([hex(i)[2:].zfill(2) for i in code])
                 LOG.debug(f"汇编转换结果: {hex_code}")
             except Exception as e:
