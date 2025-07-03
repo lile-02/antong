@@ -3,16 +3,18 @@ from fastapi import APIRouter
 from app.models.game_helper import *
 from app.config import *
 
-from app.utils.log import LOG
+from app.utils.log import LOG, log_decorator
 
 
 import app.services.game_helper as game_helper
 
 LOG.debug("game_helper 路由初始化")
 
+
 router = APIRouter(prefix="/game_helper", tags=["game_helper"])
 
 
+@log_decorator("routes.game_helper")
 @router.post("/memory_changes", response_model=mode_memory_change_respond)
 def memory_change(item: mode_memory_change):
     respond = mode_memory_change_respond(
@@ -25,7 +27,7 @@ def memory_change(item: mode_memory_change):
 
 # BUG 程序必须和游戏进程同时启动/同时关闭，否则就会导致逻辑混乱。
 # BUG 没做内存回收，反复开关（几百次）会导致内存溢出
-@__log_decorator
+@log_decorator("routes.game_helper")
 @router.post("/injection", response_model=mode_injection_respond)
 def code_injection(item: mode_injection):
     respond = mode_injection_respond(code=422, id=None, msg="Invalid")

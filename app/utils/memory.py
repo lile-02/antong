@@ -6,18 +6,7 @@ import app.utils.compilation as compilation
 
 LOG.debug("导入内存操作模块")
 
-
-def __log_decorator(func):
-    # 模块内的日志装饰器
-    LOG.logger.name = "utils.memory."
-
-    def wrapper(*args, **kwargs):
-        LOG.debug(f"调用 {func.__name__} 函数")
-        return func(*args, **kwargs)
-    return wrapper
-
-
-@__log_decorator
+@log_decorator("utils.memory")
 def get_process_id(process_name):
     """
     获取进程id
@@ -54,7 +43,7 @@ def get_process_id(process_name):
         raise
 
 
-@__log_decorator
+@log_decorator("utils.memory")
 def get_mem_address(process_id, offset):  # TODO 目前只支持32位，需要支持64位
     """
     获取内存地址
@@ -95,7 +84,7 @@ def get_mem_address(process_id, offset):  # TODO 目前只支持32位，需要�
     return address
 
 
-@__log_decorator
+@log_decorator("utils.memory")
 def __parse_pattern(aob_code):
     """解析特征码字符串为模式列表（支持通配符?和??）"""
     pattern = []
@@ -107,7 +96,7 @@ def __parse_pattern(aob_code):
     return pattern
 
 
-@__log_decorator
+@log_decorator("utils.memory")
 def __find_longest_continuous_subpattern(pattern):
     """查找模式中最长的连续确定字节序列"""
     max_length = 0
@@ -136,7 +125,7 @@ def __find_longest_continuous_subpattern(pattern):
     return pattern[max_start:max_start+max_length], max_start
 
 
-@__log_decorator
+@log_decorator("utils.memory")
 def __aob_scan(pm, start, end, aob_code):
     """
     高效搜索特征码
@@ -232,7 +221,7 @@ def __aob_scan(pm, start, end, aob_code):
     return None
 
 
-@__log_decorator
+@log_decorator("utils.memory")
 def get_address_by_aob(process_id, aob):
     # 使用 aob 搜索
     # 获得进程的基地址
@@ -247,7 +236,7 @@ def get_address_by_aob(process_id, aob):
     return address
 
 
-@__log_decorator
+@log_decorator("utils.memory")
 def get_memory_bytes(process_id, address="", length=1):
     """
     读取指定内存地址的原始字节
@@ -296,25 +285,27 @@ def get_memory_bytes(process_id, address="", length=1):
         raise MemoryError(error_msg)
 
 
-def get_code_block(process_id, address):
+@log_decorator("utils.memory")
+def get_code_block(process_id, address, max_bytes=3000, aob_code: str = None):
     '''
     获取内存地址中的一个代码块：
-    1.从一个有效的指令序列起始点（指非填充/调试断点指令，如非nop/int3等），到一个明确的控制流转移指令（如jmp/ret/call/jcc等）为止，可以认为是一个基本代码块
+    1.从一个有效的指令序列起始点（指非填充/调试断点指令，如非nop/int3等），到一个明确的控制流转移指令（如jmp/ret/jcc等）为止，可以认为是一个基本代码块
     2.如果在代码块内部遇到条件跳转指令（如jmp/jcc等），若这些跳转在逻辑上构成代码的分流（类似if-else），则在这个分流逻辑里面的控制流转移指令，不会被认为是代码块的终止。
+    3.因为 call 还会回来，所以不算是代码块的终止。
 
     Args:
         process_id (int): 目标进程ID
-        address (int): 要读取的内存地址
+        address (int): 代码块的起始16进制地址
+        max_bytes (int): 最大代码块长度，默认3000 bytes（左右）
+
+        aob_code (str): 如果 aob_code 不为 None ，则使用 aob_code 搜索
 
     Returns:
-
-
+        int: 代码块起始地址
+        int: 代码块结束地址
+        bytearray: 代码块的机器码序列
     '''
-
-    pass
-
-
-@__log_decorator
+@log_decorator("utils.memory")
 def allocate_memory(process_id, length):
     '''
     申请一块内存空间

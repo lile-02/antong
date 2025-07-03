@@ -1,20 +1,10 @@
 
-from app.utils.log import LOG
+from app.utils.log import LOG, log_decorator
 
 LOG.debug("类型分析模块导入")
 
 
-def __log_decorator(func):
-    # 模块内的日志装饰器
-    LOG.logger.name = "utils.type_analysis."
-
-    def wrapper(*args, **kwargs):
-        LOG.debug(f"调用 {func.__name__} 函数")
-        return func(*args, **kwargs)
-    return wrapper
-
-
-@__log_decorator
+@log_decorator("utils.type_analysis")
 def is_assembly_or_machine_code(code):
     '''
     判断输入代码是汇编代码还是机器码
