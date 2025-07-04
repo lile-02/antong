@@ -1,10 +1,12 @@
 
 import pymem
 
-from app.utils.log import LOG
+from app.utils.log import LOG, log_decorator
 import app.utils.compilation as compilation
+import app.utils.type_analysis as type_analysis
 
 LOG.debug("导入内存操作模块")
+
 
 @log_decorator("utils.memory")
 def get_process_id(process_name):
@@ -135,6 +137,10 @@ def __aob_scan(pm, start, end, aob_code):
     :param aob_code: 特征码字符串（如"41 89 48 34 49 8B C8"）
     :return: 匹配地址或None
     """
+    # 处理传入参数
+    start = type_analysis.hex_check(start)
+    end = type_analysis.hex_check(end)
+
     # 解析特征码
     pattern = __parse_pattern(aob_code)
     pattern_len = len(pattern)
@@ -237,7 +243,7 @@ def get_address_by_aob(process_id, aob):
 
 
 @log_decorator("utils.memory")
-def get_memory_bytes(process_id, address="", length=1):
+def get_memory_bytes(process_id, address, length=1):
     """
     读取指定内存地址的原始字节
 
@@ -252,11 +258,8 @@ def get_memory_bytes(process_id, address="", length=1):
 
     """
     # 参数验证
-    if not isinstance(address, int):
-        try:
-            address = int(address, 16)
-        except ValueError:
-            raise TypeError("地址必须是整数或十六进制字符串")
+    address = type_analysis.hex_check(address)
+
     if not isinstance(length, int) or length <= 0:
         raise ValueError("长度必须是正整数")
     if process_id is None:
@@ -305,6 +308,60 @@ def get_code_block(process_id, address, max_bytes=3000, aob_code: str = None):
         int: 代码块结束地址
         bytearray: 代码块的机器码序列
     '''
+    # 参数验证
+    address = type_analysis.hex_check(address)
+
+    machine_code_array = bytearray()  # 读取到的机器码序列
+    tmp_machine_code = bytearray()  # 临时存储机器码序列
+
+    flag_final = False  # 为防止指令没有读全，需要在找到代码块结束位置之后再读取一次
+    jmp_list = []  # 二维列表，记录每个跳转指令的跳转起始点和终点
+
+    read_len = 60  # 读取内存字节,一条指令最长是15字节，所以一次读取15个字节能保证至少读取到一条指令。
+    # 因为每读取一次要遍历一次，为了性能考虑，一次读取60个字节
+    while max_bytes > 0:
+
+        cursor = address  # 模拟的指针，用于标记执行到哪一条代码
+
+        try:
+            tmp_machine_code = get_memory_bytes(
+                process_id, cursor, read_len)
+            max_bytes -= read_len
+        except MemoryError as e:
+            LOG.error(f"获取内存字节失败: {str(e)}")
+            raise MemoryError(f"获取内存字节失败: {str(e)}")
+
+        machine_code_array.extend(tmp_machine_code)
+
+        # 编译指令
+        compilation_code = compilation.disassemble_code(
+            address, machine_code_array)
+
+        # FIXME 每次遍历都要从头开始，既然在最后一次记录了cursor，可以直接从cursor开始遍历。
+        for i in compilation_code:
+            if "ret" in i:  # 遇到ret指令，代码块结束
+                cursor = i
+                flag_final = True
+                break
+            elif "j" == compilation_code[i][0:1]:
+                # 遇到跳转类指令，判断他跳转的距离，以便区分是否是流程控制。
+                if "jmp" not in compilation_code[i]:
+                    # 非jmp指令，说明是条件跳转，直接无视这条指令。
+
+                    break
+
+        if flag_final:
+            break
+        else:
+            cursor = cursor + read_len  # 指针指向下一条指令
+
+    # 计算代码块长度
+    len = cursor - address
+    machine_code_array = machine_code_array[:len]
+
+    return (address, cursor, machine_code_array)
+
+
 @log_decorator("utils.memory")
 def allocate_memory(process_id, length):
     '''
@@ -336,18 +393,160 @@ def allocate_memory(process_id, length):
 
         return hex(address), hex(address + length)
 
-    except pymem.exception.ProcessError:
-        error_msg = f"无法找到进程ID: {process_id}"
-        LOG.error(error_msg)
-        raise MemoryError(error_msg)
-    except pymem.exception.MemoryAllocationError as e:
-        error_msg = f"内存分配失败: {str(e)}"
-        LOG.error(error_msg)
-        raise MemoryError(error_msg)
+    # except pymem.exception.ProcessError:
+    #     error_msg = f"无法找到进程ID: {process_id}"
+    #     LOG.error(error_msg)
+    #     raise MemoryError(error_msg)
+    # except pymem.exception.MemoryAllocationError as e:
+    #     error_msg = f"内存分配失败: {str(e)}"
+    #     LOG.error(error_msg)
+    #     raise MemoryError(error_msg)
     except Exception as e:
         error_msg = f"内存分配发生意外错误: {str(e)}"
         LOG.error(error_msg)
         raise MemoryError(error_msg)
+
+
+@log_decorator("utils.memory")
+def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=2147483647):
+    """
+    在内存中搜索最近（包括前后）的连续空代码序列
+
+    Args:
+        process_id (int): 目标进程ID
+        address (str): 0x开头的16进制字符串，起始搜索地址
+        sequence_len (int): 空代码序列长度
+        max_bytes (int): 最大前后搜索字节数，默认2GB（近跳转最远距离为±2GB）
+
+    Returns:
+        int: 最近的空代码序列起始地址
+        int: 最近的空代码序列结束地址
+    """
+
+    # class CacheBlocks():
+    #     def __init__(self):
+    #         '''
+    #         self.data 数据块
+    #         self.cursor 内部指针（相对起始地址的偏移）
+    #         self.start 起始地址
+    #         self.end 结束地址,是最后一个字节的下一个地址
+    #         '''
+    #         self.data = None
+    #         self.cursor = 0x0
+    #         self.start = 0x0
+    #         self.end = 0x0
+
+    #     @log_decorator("utils.memory.CacheBlocks")
+    #     def debug_print(self):
+    #         LOG.debug(
+    #             f"缓存块: 起始地址={hex(self.start)}, 结束地址={hex(self.end)}, 内部指针={hex(self.cursor)}")
+    #         LOG.debug(f"缓存块内容: {self.data} hex={self.data.hex(' ')}")
+
+    @log_decorator("utils.memory.get_near_empty_code_sequence")
+    def find_empty_sequence(mode, empty, cursor):
+        '''
+        搜索连续空代码序列
+
+        Args:
+            mode (bool): True: 前方搜索，False: 后方搜索
+            empty (list): # 这些字节被认为是“空”字节
+            cursor (int): 起始指针
+
+        Returns:
+            int: 最近的空代码序列起始地址
+            int: 离起始点的距离
+        '''
+        if mode == True:
+            mode = "front"
+        else:
+            mode = "back"
+
+        LOG.debug(f"({mode})搜索空代码序列，起始指针={hex(cursor)}")
+
+        count = 0
+        step = 0
+        while True:
+            if mode == "front":
+                cursor += 1
+            else:
+                cursor -= 1
+
+            step += 1
+
+            if step > max_bytes:
+                LOG.debug(f"({mode})搜索到最大字节数，未找到空代码序列")
+                return None
+
+            if int(pm.read_bytes(cursor, 1)[0]) in empty:
+                count += 1
+            else:
+                count = 0
+
+            if count == sequence_len:
+                LOG.debug(f"({mode})最近的空代码序列结束地址: {hex(cursor)}")
+                return (cursor, step)
+    # 参数处理
+    sequence_len += 2  # 前后留一个字节做“防火墙”
+    address = type_analysis.hex_check(address)
+    max_bytes = max_bytes - sequence_len  # 防止超出jmp范围
+
+    empty = [0x90, 0xCC]  # 这些字节被认为是“空”字节
+    # 0x00 因为可能会被程序当作数据使用，所以不考虑
+
+    pm = pymem.Pymem(process_id)  # 内存对象
+
+    # 先往前搜索
+
+    # cursor = address  # 起始指针
+    front = find_empty_sequence(True, empty, address)
+    back = find_empty_sequence(False, empty, address)
+
+    if front is None and back is None:
+        raise ValueError("Both front and back cannot be None")
+    elif front is None:
+        return back
+    elif back is None:
+        return front
+    else:
+        if front[1] < back[1]:
+            # 减1和加2是因为前后各一个字节作为“防火墙”。
+            # 并且函数的返回值是结尾的坐标，所以要减1。
+            return (front[0]-sequence_len+2, front[0]-1)
+        else:
+            # 往前搜索要反着算
+            return (back[0]+1, back[0]+sequence_len-2)
+
+    # # 第一次构建缓存块对象
+    # block_prev = CacheBlocks()
+    # block_next = CacheBlocks()
+    # block = CacheBlocks()
+
+    # block_prev.start = cursor
+    # block_prev.end = block_prev.start + sequence_len
+    # block_prev.data = get_memory_bytes(process_id, cursor, sequence_len)
+
+    # block_prev.debug_print()
+
+    # block_next.start = block_prev.end
+    # block_next.end = block_next.start + sequence_len
+    # block_next.data = get_memory_bytes(
+    #     process_id, block_next.start, sequence_len)
+
+    # block_next.debug_print()
+
+    # block.start = block_prev.start
+    # block.end = block_next.end
+    # block.data = block_prev.data + block_next.data
+
+    # block.debug_print()
+
+    # # 在缓存块中搜索空代码序列
+    # for i in block.data:
+    #     if i in empty:
+    #         print(i)
+
+    # # 第二次构建
+    # while max_bytes > 0:
 
 
 LOG.debug("内存操作模块正常导入")
