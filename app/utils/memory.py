@@ -549,4 +549,57 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
     # while max_bytes > 0:
 
 
+@log_decorator("utils.memory")
+def get_process_memory_range(process_name):
+    """
+    获取进程的内存使用范围
+
+    Args:
+        process_name: 进程名称(如"EnderLiliesSteam-Win64-Shipping.exe")
+
+    Returns:
+        list: 包含内存范围信息的字典列表
+    """
+    try:
+        pid = get_process_id(process_name)
+        if not pid:
+            print(f"未找到进程: {process_name}")
+            return None
+
+        pm = pymem.Pymem()
+        pm.open_process_from_id(pid)
+
+        memory_info = []
+
+        # 获取进程基地址信息
+        base_address = pm.process_base.lpBaseOfDll
+        memory_info.append({
+            'BaseAddress': hex(base_address),
+            'EndAddress': hex(base_address + pm.process_base.SizeOfImage),
+            'RegionSize': f"{pm.process_base.SizeOfImage:,} bytes",
+            'Type': 'Main Module'
+        })
+
+        # 使用最兼容的方法获取内存信息
+        try:
+            # 获取模块列表
+            modules = list(
+                pymem.process.enum_process_module(pm.process_handle))
+            for module in modules:
+                memory_info.append({
+                    'BaseAddress': hex(module.lpBaseOfDll),
+                    'EndAddress': hex(module.lpBaseOfDll + module.SizeOfImage),
+                    'RegionSize': f"{module.SizeOfImage:,} bytes",
+                    'Type': 'Module'
+                })
+        except Exception as e:
+            print(f"获取模块信息时出错: {e}")
+
+        return memory_info
+
+    except Exception as e:
+        print(f"获取内存范围失败: {e}")
+        return None
+
+
 LOG.debug("内存操作模块正常导入")
