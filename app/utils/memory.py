@@ -410,7 +410,7 @@ def allocate_memory(process_id, length):
 @log_decorator("utils.memory")
 def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=2147483647):
     """
-    在内存中搜索最近（包括前后）的连续空代码序列
+    在内存中搜索最近（包括前后）的连续空代码序列，未搜索到返回None
 
     Args:
         process_id (int): 目标进程ID
@@ -461,7 +461,7 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
         else:
             mode = "back"
 
-        LOG.debug(f"({mode})搜索空代码序列，起始指针={hex(cursor)}")
+        LOG.debug(f"({mode})搜索空代码序列，起始指针={hex(cursor)}，长度{sequence_len}字节")
 
         count = 0
         step = 0
@@ -479,6 +479,7 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
 
             if int(pm.read_bytes(cursor, 1)[0]) in empty:
                 count += 1
+                # LOG.debug(f"计数器: {count}")
             else:
                 count = 0
 
@@ -502,7 +503,7 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
     back = find_empty_sequence(False, empty, address)
 
     if front is None and back is None:
-        raise ValueError("Both front and back cannot be None")
+        return None
     elif front is None:
         return back
     elif back is None:

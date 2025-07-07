@@ -34,7 +34,9 @@ def is_assembly_or_machine_code(code):
 @log_decorator("utils.type_analysis")
 def hex_check(hex_str):
     '''
-    统一内存地址格式为python的16进制类型
+    统一内存地址格式为python的16进制类型。
+    常规用法为
+    address = hex_check(address_str)
 
     Args:
         hex_str: 内存地址字符串，可以是16进制字符串或整数

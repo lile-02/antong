@@ -9,7 +9,7 @@ class Log:
 
         logging.basicConfig(filename=log_path,
                             filemode='a',
-                            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+                            format='%(asctime)s.%(msecs)03d - %(name)s - %(levelname)s - %(message)s',
                             datefmt='%Y-%m-%d %H:%M:%S',
                             level=level,
                             encoding='utf-8')
@@ -49,12 +49,13 @@ LOG = Log(LOG_PATH)
 del time_now
 LOG.debug("日志模块正常导入")
 
+
 def log_decorator(module_name):
     """通用日志装饰器
-    
+
     Args:
         module_name (str): 模块名称，用于日志记录器命名
-        
+
     Returns:
         function: 装饰器函数
     """
