@@ -22,6 +22,7 @@ fastapi_cdn_host.patch_docs(app)
 
 app.include_router(hello_router, tags=["welcome"])
 app.include_router(routes.game_helper_router)
+app.include_router(routes.game_cutter_router)
 app.include_router(routes.keep_alive)
 
 
