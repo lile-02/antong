@@ -7,76 +7,78 @@
             "name": "无限大招",
             "desc": "",
             "allow": true,
-            "override_mode": false,
             "aob_code": "8B 81 FC 00 00 00 C3",
             "injection_code": [
                 "mov dword ptr [rcx + 0xFC], 0x64",
                 "mov eax, dword ptr [rcx + 0x000000FCh]"
+            ],
+            "restore_code": [
+                "8B 81 FC 00 00 00",
+                "C3"
             ]
         },
         "mod_unlimited_health_used": {
             "name": "无限恢复祈祷",
             "desc": "",
             "allow": true,
-            "override_mode": false,
             "aob_code": "8B 81 28 01 00 00 C3 CC CC CC CC CC CC CC CC CC",
             "injection_code": [
                 "mov dword ptr [rcx+00000128h], 4",
                 "mov eax, dword ptr [rcx+0x128]"
-            ]
+            ],
+            "restore_code": []
         },
         "mod_infinite_residue": {
             "name": "无限残渣",
             "desc": "",
             "allow": true,
-            "override_mode": false,
             "aob_code": "8B 40 04 48 83 C4 28 C3 CC CC CC CC CC 40 53",
             "injection_code": [
                 "mov dword ptr [rax+0x04], 0x3e8",
                 "mov eax, dword ptr [rax+0x04]",
                 "add rsp, 0x28"
-            ]
+            ],
+            "restore_code": []
         },
         "mod_unlimited_skill_used": {
             "name": "无限技能使用次数",
             "desc": "",
             "allow": true,
-            "override_mode": false,
             "aob_code": "41 89 48 34 49 8B C8 E9 7B BC 01 00 CC CC CC CC CC CC CC CC CC CC CC 40 55",
             "injection_code": [
                 "xor ecx, ecx",
                 "mov dword ptr [r8+0x34], ecx",
                 "mov rcx, r8"
-            ]
+            ],
+            "restore_code": []
         },
         "mod_nocooldown": {
             "name": "技能无cd",
             "desc": "",
             "allow": true,
-            "override_mode": true,
             "aob_code": "F3 0F 11 87 F8 01 00 00 41 83 FF 06 77 19 48 8D",
             "injection_code": [
                 "xorps xmm0, xmm0",
                 "movss dword ptr [rdi+0x000001F8], xmm0",
                 "4183FF067719488D15FD792FFF428B8CBAF486D0004803CAFFE1"
-            ]
+            ],
+            "restore_code": []
         },
         "mod_unlimited_equip_slot": {
             "name": "无限遗物槽",
             "desc": "",
             "allow": true,
-            "override_mode": true,
             "aob_code": "01 86 E8 00 00 00 48",
             "injection_code": [
                 "mov qword ptr [rsi+0xE8], 0",
                 "mov qword ptr [rbp-0x80], 0x00000000"
-            ]
+            ],
+            "restore_code": []
         },
         "mod_16x_exp": {
             "name": "16倍经验",
             "desc": "",
             "allow": true,
-            "override_mode": false,
             "aob_code": "03 C1 48 8D 8B B0 00 00 00 89 83",
             "injection_code": [
                 "push rcx",
@@ -89,19 +91,20 @@
                 "add eax, ecx",
                 "lea rcx, [rbx+0xB0]",
                 "mov dword ptr [rbx+0xEC], eax"
-            ]
+            ],
+            "restore_code": []
         },
         "mod_unlimited_health": {
             "name": "无限生命",
             "desc": "",
             "allow": true,
-            "override_mode": false,
             "aob_code": "89 B3 14 01 00 00 3B",
             "injection_code": [
                 "cmp byte ptr [rbx+0xB8], 0x3",
                 "mov esi, 0x3e8",
                 "mov dword ptr [rbx+0x114], esi"
-            ]
+            ],
+            "restore_code": []
         }
     },
     "memory_changes": {

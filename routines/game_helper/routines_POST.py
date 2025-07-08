@@ -28,9 +28,8 @@ def create_injection_payload(json_data: Dict, mod_id: str, mod_data: Dict) -> Di
         id=mod_id,
         process_name=json_data["process_name"],
         bit=json_data["bit"],
-        override_mode=mod_data["override_mode"],
         injection_code=mod_data["injection_code"],
-        restore_code=mod_data.get("restore_code"),
+        restore_code=mod_data["restore_code"],
         aob_code=mod_data["aob_code"]
     ).model_dump()
 

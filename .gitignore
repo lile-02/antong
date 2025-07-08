@@ -11,7 +11,6 @@ deprecated
 dist
 elevate.manifest
 log
-test*.py
 test*.spec
 *.build
 *.dist
@@ -19,3 +18,7 @@ test*.spec
 nuitka-crash-report.xml
 output
 routines_POST.spec
+test.py
+.pytest_cache
+cache
+/tools/image_recognizer_train/dataset/
