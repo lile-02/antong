@@ -10,7 +10,7 @@ def is_assembly_or_machine_code(code):
     判断输入代码是汇编代码还是机器码
 
     Args:
-        code: 输入的代码，可以是字符串或字节数组
+        code(optinal[str,bytes,bytearray]): 要判断的代码
 
     Returns:
         str: "assembly" - 汇编代码
@@ -39,9 +39,9 @@ def hex_check(hex_str):
     address = hex_check(address_str)
 
     Args:
-        hex_str: 内存地址字符串，可以是16进制字符串或整数
+        hex_str(optional[str,int]): 内存地址字符串，字符串用0x开头
     Returns:
-        int: 整数，如果输入参数类型错误则抛出异常
+        optional[int]: 整数
     '''
     # 0x、0o、0b 是源代码中的字面量表示法，Python 在运行时将它们统一解析为 int 类型的值，逻辑上等价于对应的十进制数，但内存中以二进制形式存储（对用户透明）。
 
@@ -52,7 +52,7 @@ def hex_check(hex_str):
         if all(c in "0123456789abcdefABCDEF" for c in hex_str):
             return int(hex_str, 16)
         else:
-            return None
+            raise TypeError("hex_check {hex_str}并非以0x开头的16进制字符串")
     elif isinstance(hex_str, int):
         return hex_str
     else:
@@ -65,7 +65,7 @@ def oct_check(oct_str):
     统一内存地址格式为python的8进制类型
 
     Args:
-        oct_str: 内存地址字符串，可以是8进制字符串或整数
+        oct_str(optional[str,int]): 内存地址字符串，字符串用0o开头
     Returns:
         int: 整数，如果输入参数类型错误则抛出异常
     '''
@@ -77,7 +77,7 @@ def oct_check(oct_str):
         if all(c in "01234567" for c in oct_str):
             return int(oct_str, 8)
         else:
-            return None
+            raise TypeError("oct_check {oct_str}并非以0o开头的8进制字符串")
     elif isinstance(oct_str, int):
         return oct_str
     else:

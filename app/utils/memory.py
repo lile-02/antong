@@ -351,9 +351,7 @@ def get_code_block(process_id, address, max_bytes=3000, aob_code: str = None):
         aob_code (str): 如果 aob_code 不为 None ，则使用 aob_code 搜索
 
     Returns:
-        int: 代码块起始地址
-        int: 代码块结束地址
-        bytearray: 代码块的机器码序列
+        tuple[int, int, bytearray]: (代码块起始地址, 代码块结束地址, 代码块的机器码序列)
     '''
     # 参数验证
     address = type_analysis.hex_check(address)
@@ -410,7 +408,7 @@ def get_code_block(process_id, address, max_bytes=3000, aob_code: str = None):
 
 
 @log_decorator("utils.memory")
-def allocate_memory(process_id, length):
+def allocate_memory(process_id: int, length: int):
     '''
     申请一块内存空间
 
@@ -419,8 +417,7 @@ def allocate_memory(process_id, length):
         length (int): 要申请的内存空间长度，单位字节
 
     returns:
-        int: 申请到的内存地址（起始位）
-        int: 申请到的内存地址（结束位）
+        tuple[int, int]: (起始地址, 结束地址)
 
     '''
     # 参数验证
@@ -467,8 +464,7 @@ def allocate_memory_near(process_id, target_address, size, protection=PAGE_READW
         protection: 内存保护标志，默认可读写
 
     Returns:
-        int: 申请到的内存地址（起始位）
-        int: 申请到的内存地址（结束位）
+        Optional[tuple[int, int]]: (起始地址, 结束地址) | None
     """
     # 验证参数
     target_address = type_analysis.hex_check(target_address)
@@ -505,8 +501,7 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
         max_bytes (int): 最大前后搜索字节数，默认2GB（近跳转最远距离为±2GB）
 
     Returns:
-        int: 最近的空代码序列起始地址
-        int: 最近的空代码序列结束地址
+        Optional[tuple[int, int]]: (起始地址, 结束地址) | None
     """
 
     # class CacheBlocks():
@@ -529,7 +524,7 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
     #         LOG.debug(f"缓存块内容: {self.data} hex={self.data.hex(' ')}")
 
     @log_decorator("utils.memory.get_near_empty_code_sequence")
-    def find_empty_sequence(mode, empty, cursor):
+    def __find_empty_sequence(mode, empty, cursor):
         '''
         搜索连续空代码序列
 
@@ -539,8 +534,7 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
             cursor (int): 起始指针
 
         Returns:
-            int: 最近的空代码序列起始地址
-            int: 离起始点的距离
+            Optional[tuple[int, int]]: (起始地址, 离起始地址的距离) | None
         '''
         if mode == True:
             mode = "front"
@@ -585,8 +579,8 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
     # 先往前搜索
 
     # cursor = address  # 起始指针
-    front = find_empty_sequence(True, empty, address)
-    back = find_empty_sequence(False, empty, address)
+    front = __find_empty_sequence(True, empty, address)
+    back = __find_empty_sequence(False, empty, address)
 
     if front is None and back is None:
         return None
@@ -645,7 +639,7 @@ def get_process_memory_range(process_name):
         process_name: 进程名称(如"EnderLiliesSteam-Win64-Shipping.exe")
 
     Returns:
-        list: 包含内存范围信息的字典列表
+        list[dict]: 包含内存范围信息的字典列表
     """
     try:
         pid = get_process_id(process_name)

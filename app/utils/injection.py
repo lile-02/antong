@@ -1,11 +1,9 @@
 import ctypes
 from ctypes import wintypes
-import pymem
 
 from app.utils.log import LOG, log_decorator
 
 import app.utils.type_analysis as type_analysis
-import app.utils.memory as memory
 
 # 定义Windows常量
 PAGE_EXECUTE_READWRITE = 0x40
@@ -20,12 +18,15 @@ def injection_code(process_id, address, machine_code):
 
     Args:
         process_id (int): 进程ID
-        address (int/str): 注入地址(支持16进制字符串)
+        address (optional[int, str]): 注入地址(支持16进制字符串)
         machine_code (bytes): 机器码字节
 
     Returns:
-        tuple: (起始地址, 结束地址)
+        tuple[int, int]: (起始地址, 结束地址)
     """
+    # 类型检查
+    address = type_analysis.hex_check(address)
+
     # 兼容 machine_code 为 bytes 类型
     if isinstance(machine_code, str):
         try:

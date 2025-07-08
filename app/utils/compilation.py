@@ -75,7 +75,7 @@ def disassemble_code(base_address, machine_code, mode=DEFAULT_MODE, arch=DEFAULT
 
 
     Returns:
-        dict: {"address": "machine code"} 反汇编结果
+        dict{str: str}: {"address": "machine code"} 反汇编结果
     '''
     # 确保基址为整数类型
     if not isinstance(base_address, int):
