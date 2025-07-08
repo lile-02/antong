@@ -1,11 +1,58 @@
 
 import pymem
+import ctypes
+
+from ctypes import wintypes
 
 from app.utils.log import LOG, log_decorator
 import app.utils.compilation as compilation
 import app.utils.type_analysis as type_analysis
 
 LOG.debug("导入内存操作模块")
+
+# Windows API常量
+PROCESS_ALL_ACCESS = (0x000F0000 | 0x00100000 | 0xFFF)
+MEM_COMMIT = 0x00001000
+MEM_RESERVE = 0x00002000
+MEM_TOP_DOWN = 0x00100000
+PAGE_READWRITE = 0x04
+MEM_RELEASE = 0x8000
+
+kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+
+# 定义Windows API函数原型
+kernel32.OpenProcess.restype = wintypes.HANDLE
+kernel32.OpenProcess.argtypes = (
+    wintypes.DWORD,  # dwDesiredAccess
+    wintypes.BOOL,   # bInheritHandle
+    wintypes.DWORD   # dwProcessId
+)
+
+kernel32.VirtualAllocEx.restype = wintypes.LPVOID
+kernel32.VirtualAllocEx.argtypes = (
+    wintypes.HANDLE,  # hProcess
+    wintypes.LPVOID,  # lpAddress
+    wintypes.ULONG,   # dwSize
+    wintypes.ULONG,   # flAllocationType
+    wintypes.ULONG    # flProtect
+)
+
+kernel32.VirtualFreeEx.restype = wintypes.BOOL
+kernel32.VirtualFreeEx.argtypes = (
+    wintypes.HANDLE,  # hProcess
+    wintypes.LPVOID,  # lpAddress
+    wintypes.ULONG,   # dwSize
+    wintypes.ULONG    # dwFreeType
+)
+
+kernel32.WriteProcessMemory.restype = wintypes.BOOL
+kernel32.WriteProcessMemory.argtypes = (
+    wintypes.HANDLE,  # hProcess
+    wintypes.LPVOID,  # lpBaseAddress
+    wintypes.LPVOID,  # lpBuffer
+    wintypes.ULONG,   # nSize
+    ctypes.POINTER(wintypes.ULONG)  # lpNumberOfBytesWritten
+)
 
 
 @log_decorator("utils.memory")
@@ -405,6 +452,45 @@ def allocate_memory(process_id, length):
         error_msg = f"内存分配发生意外错误: {str(e)}"
         LOG.error(error_msg)
         raise MemoryError(error_msg)
+
+
+@log_decorator("utils.memory")
+def allocate_memory_near(process_id, target_address, size, protection=PAGE_READWRITE):
+    """
+    在指定进程的指定地址申请一块内存。
+    如果没申请到，返回None
+
+    Args:
+        process_id: 目标进程id
+        target_address: 要分配的目标地址
+        size: 要分配的内存大小(字节)
+        protection: 内存保护标志，默认可读写
+
+    Returns:
+        int: 申请到的内存地址（起始位）
+        int: 申请到的内存地址（结束位）
+    """
+    # 验证参数
+    target_address = type_analysis.hex_check(target_address)
+
+    h_process = kernel32.OpenProcess(PROCESS_ALL_ACCESS, False, process_id)
+    if not h_process:
+        return None
+
+    LOG.debug(f"尝试在{target_address}分配内存")
+    address = kernel32.VirtualAllocEx(
+        h_process,
+        target_address,
+        size,
+        MEM_RESERVE | MEM_COMMIT,
+        protection
+    )
+
+    if not address:
+        kernel32.CloseHandle(h_process)
+        return None
+
+    return (address, address + size)
 
 
 @log_decorator("utils.memory")
