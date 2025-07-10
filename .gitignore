@@ -2,7 +2,6 @@
 .DS_Store
 .venv
 .vscode
-Game Cheats Manager.spec
 ResourceHacker.ini
 __pycache__
 build
@@ -12,13 +11,14 @@ dist
 elevate.manifest
 log
 test*.spec
+*.spec
 *.build
 *.dist
 *.onefile-build
 nuitka-crash-report.xml
 output
-routines_POST.spec
 test.py
+test_2.py
 .pytest_cache
 cache
 /tools/image_recognizer_train/dataset/

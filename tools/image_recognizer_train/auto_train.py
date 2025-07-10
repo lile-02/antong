@@ -74,6 +74,7 @@ if __name__ == '__main__':
 
             LOG.debug(f"开始训练 {game_name},标签数：{num_classes}")
             time_start = time.time()
+            # TODO 抽离出通用标签 unknow 数据集
 
             recognizer.train(game_path)
 

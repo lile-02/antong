@@ -15,8 +15,11 @@ router = APIRouter(prefix="/game_cutter", tags=["game_cutter"])
 @router.post("/begin_game_cut")
 def begin_game_cut(item: GameCutterModel):
     respond = GameCutterModelResp(
-        code=422, id=item.id, message="Invalid input")
+        code=422, msg="Invalid input", perpare=False)
 
+    game_cutter.begin_game_cut(item, respond)
+
+    LOG.debug(respond.model_dump_json())
     return respond
 
 

@@ -212,6 +212,7 @@ class ImageRecognizer:
             LOG.debug(f"\n{name}混淆矩阵:")
             LOG.debug("\n"+cm)
 
+    @log_decorator("utils.image_recognition.ImageRecognizer")
     def predict(self, image_input: str | Image.Image) -> Dict[str, float]:
         """
         预测图像类别
@@ -262,6 +263,7 @@ class ImageRecognizer:
 
         return sorted_results
 
+    @log_decorator("utils.image_recognition.ImageRecognizer")
     def save_model(self, model_path: str) -> None:
         """保存模型"""
         if self.model:
@@ -270,6 +272,7 @@ class ImageRecognizer:
                 'classes': self.classes
             }, model_path)
 
+    @log_decorator("utils.image_recognition.ImageRecognizer")
     def load_model(self, model_path: str) -> None:
         """加载模型"""
         checkpoint = torch.load(model_path)

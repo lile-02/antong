@@ -1,1 +1,104 @@
 from app.utils.log import LOG, log_decorator
+from app.utils.image_recognition import ImageRecognizer
+from app.utils.input_simulator import InputSimulator
+
+from app.models.game_cutter import *
+from app.config import *
+
+import app.utils.folder_operations as folder_ops
+import app.utils.file_operations as file_ops
+
+
+import time
+
+from PIL import ImageGrab
+
+
+def __most_believe_tag(result: dict[str, float]):
+    '''
+    从 [tag:confidence]的为键值对的字典中获取置信度最高的 tag
+    '''
+    max_confidence = 0
+
+    for tag, confidence in result.items():
+        if confidence > max_confidence:
+            max_confidence = confidence
+            most_believe_tag = tag
+
+    return most_believe_tag
+
+
+@log_decorator(__name__)
+def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
+    # 检查是否存在模型文件
+    model_file = file_ops.is_file_exist(
+        RECOGNIZER_MODEL_PATH, item.recognition_model)
+
+    if not model_file:
+        respond.code = 400
+        respond.msg = "模型文件不存在"
+        return respond
+    else:
+        model_file = model_file[0]
+
+    # 初始化识别器
+    recognizer = ImageRecognizer(model_file)
+    # 初始化输入模拟器
+    input_sim = InputSimulator()
+
+    # 截图
+    screenshot_delay = 1  # 秒
+    screenshot_count = 0  # 截图计数
+    screenshot_count_max = item.timeout / screenshot_delay  # 最大截图计数
+    while screenshot_count < screenshot_count_max:
+        screenshot_count += 1
+        LOG.debug(f"第{screenshot_count}次推理")
+
+        time.sleep(screenshot_delay)
+        screenshot = ImageGrab.grab()
+
+        # 只取置信度最高的结果
+        result = recognizer.predict(screenshot)
+        result = __most_believe_tag(result)
+        LOG.debug(f"识别结果：{result}")
+
+        # 判断是否拥有操作队列
+        if result in item.action_queues:
+            if item.action_queues[result] == []:
+                LOG.debug(f"{result} 操作队列为空")
+                continue
+            LOG.debug(f"{result} 找到操作队列 {item.action_queues[result]}")
+
+            for i in item.action_queues[result]:
+                # 如果拥有delay字段，则等待delay秒
+                if "delay" in i:
+                    time.sleep(i["delay"])
+                # 执行操作
+                if i["action_type"] == "keyboard":
+                    input_sim.key_press(i["action_name"])
+                elif i["action_type"] == "mouse" and i["action_name"] == "left_click":
+                    input_sim.click(x=i["action_coordinate"]
+                                    [0], y=i["action_coordinate"][1], button='left')
+                elif i["action_type"] == "mouse" and i["action_name"] == "right_click":
+                    input_sim.click(x=i["action_coordinate"]
+                                    [0], y=i["action_coordinate"][1], button='right')
+                elif i["action_type"] == "mouse" and i["action_name"] == "middle_click":
+                    input_sim.click(x=i["action_coordinate"]
+                                    [0], y=i["action_coordinate"][1], button='middle')
+                elif i["action_type"] == "mouse" and i["action_name"] == "scroll_up":
+                    input_sim.scroll(clicks=1)
+                elif i["action_type"] == "mouse" and i["action_name"] == "scroll_down":
+                    input_sim.scroll(clicks=-1)
+                else:
+                    LOG.warning(f"未知操作类型 {i['action_type']}")
+
+    if screenshot_count >= screenshot_count_max:
+        respond.code = 408
+        respond.msg = f"超时，截图{screenshot_count_max}次仍未完成任务"
+        respond.perpare = False
+        return respond
+
+    respond.code = 200
+    respond.msg = "OK"
+    respond.perpare = True
+    return respond

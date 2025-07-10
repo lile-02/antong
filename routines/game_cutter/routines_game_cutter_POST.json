@@ -1,0 +1,33 @@
+{
+    "process_name": "MiSideFull.exe",
+    "recognition_model": "mita.pt",
+    "action_queues": {
+        "stage_1": [
+            {
+                "action_type": "mouse",
+                "action_name": "left_click",
+                "action_coordinate": [
+                    360,
+                    520
+                ],
+                "delay": 0.5
+            }
+        ],
+        "stage_2": [
+            {
+                "action_type": "mouse",
+                "action_name": "left_click",
+                "action_coordinate": [
+                    430,
+                    560
+                ],
+                "delay": 0.5
+            }
+        ],
+        "unknown_common": [],
+        "unknown_game": []
+    },
+    "finish_tag": "start",
+    "finish_action": [],
+    "timeout": 120
+}

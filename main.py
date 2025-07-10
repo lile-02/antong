@@ -6,6 +6,8 @@ import fastapi_cdn_host
 from app.hello import router as hello_router
 from app.utils.log import LOG
 
+import app.utils.msg_bot as msg_bot
+
 import app.routes as routes
 
 import sys
@@ -44,4 +46,6 @@ if __name__ == '__main__':
     except Exception as e:
         LOG.debug(f"Error: {e}")
 
-# 编译 pyinstaller --add-data="./.conda/Lib:Lib" --onedir main.py
+# 调试编译 pyinstaller --add-data="./.conda/Lib:Lib" --onedir --name at_helper main.py
+
+# 分发编译 pyinstaller --noconsole --add-data="./.conda/Lib:Lib" --onedir --name at_helper main.py

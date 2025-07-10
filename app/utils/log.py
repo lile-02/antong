@@ -49,6 +49,8 @@ LOG = Log(LOG_PATH)
 del time_now
 LOG.debug("日志模块正常导入")
 
+# TODO 实现fastapi的全局异常捕获
+
 
 def log_decorator(module_name):
     """通用日志装饰器

@@ -1,5 +1,4 @@
-from operator import index
-from typing import Optional
+from typing import Optional, Union
 from pydantic import BaseModel, Field
 
 from app.utils.log import LOG
@@ -17,13 +16,27 @@ class GameCutterAction(BaseModel):
         组合键使用“+”连接，如shift+a''', example="left_click")
     action_coordinate: Optional[tuple[int, int]] = Field(
         description="操作坐标，仅鼠标操作需要", example=(100, 200))
+    delay: Optional[Union[int, float]] = Field(
+        description="操作延迟，单位秒。", example=0.5)
+
+    def __getitem__(self, key: str) -> any:
+        """支持下标访问，如 GameCutterAction['action_type']"""
+        return getattr(self, key)
 
 
 class GameCutterModel(BaseModel):
     process_name: str = Field(
         description="进程名", example="PlantsVsZombies.exe")
+    recognition_model: str = Field(
+        description="识别使用的模型", example="mita_model_1.pt")
     action_queues: dict[str, list[GameCutterAction]] = Field(
-        description="操作队列。标签（key）是根据具体游戏定制的。", example=({"标签1": [{"action_type": "keyboard", "action_name": "a"}, {"action_type": "mouse", "action_name": "left_click", "action_coordinate": (100, 200)}, {"action_type": "keyboard", "action_name": "crtl+b"}]}))
+        description="操作队列。标签（key）是根据具体游戏定制的。", example=({"标签1": [{"action_type": "keyboard", "action_name": "a"}, {"action_type": "mouse", "action_name": "left_click", "action_coordinate": (100, 200), "delay": 0.5}, {"action_type": "keyboard", "action_name": "crtl+b"}]}))
+    finish_tag: str = Field(
+        description="结束标签：当程序内部获得此标签时认为游戏切片任务已经成功完成。", default="finish", example="finish")
+    finish_action: Optional[list[GameCutterAction]] = Field(
+        description="结束操作：当游戏切片任务完成时，执行此操作。", example=[{"action_type": "keyboard", "action_name": "esc"}])
+    timeout: Union[int, float] = Field(
+        description="超时时间，单位秒。并不精确，实际超时时间可能会多几秒。", default=120, example=120)
 
 
 class GameCutterModelResp(BaseModel):
