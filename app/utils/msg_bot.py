@@ -13,7 +13,7 @@ high_priority_peoples = [
 ]
 
 msg_queue = []
-msg_head = "【游戏助手】"
+msg_head = f"{time.asctime()}【游戏助手】{gethostname()}"
 
 
 def __send_msg(msg):
@@ -61,4 +61,4 @@ def send_msg_priority(msg):
     __send_msg_priority(f"{msg_head} <at user_id=\"all\"> 所有人 </at> {msg}")
 
 
-send_msg(f"{time.asctime()} 客服丰川祥子很不高兴为您服务。当前启用机器为{gethostname()}。")
+send_msg(f"客服丰川祥子很不高兴为您服务。")

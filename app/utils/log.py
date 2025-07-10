@@ -2,17 +2,12 @@
 import logging
 import os
 import time
+import sys
 
 
 class Log:
-    def __init__(self, log_path, log_name="root", level="DEBUG"):
-
-        logging.basicConfig(filename=log_path,
-                            filemode='a',
-                            format='%(asctime)s.%(msecs)03d - %(name)s - %(levelname)s - %(message)s',
-                            datefmt='%Y-%m-%d %H:%M:%S',
-                            level=level,
-                            encoding='utf-8')
+    def __init__(self, log_name="root"):
+        self._has_console = hasattr(sys.stdout, 'isatty') and sys.stdout.isatty()
 
         self.logger = logging.getLogger(log_name)
 
@@ -21,31 +16,43 @@ class Log:
         else:
             self.info(f"{log_name}日志服务启动")
 
-    def debug(self, msg):
-        print(self.logger.name+" DEBUG "+str(msg))
-        self.logger.debug(msg)
+    def debug(self, msg, exc_info=False):
+        if self._has_console:
+            print(self.logger.name+" DEBUG "+str(msg))
+        self.logger.debug(msg, exc_info=exc_info)
 
-    def info(self, msg):
-        print(self.logger.name+" INFO "+str(msg))
-        self.logger.info(msg)
+    def info(self, msg, exc_info=False):
+        if self._has_console:
+            print(self.logger.name+" INFO "+str(msg))
+        self.logger.info(msg, exc_info=exc_info)
 
-    def warning(self, msg):
-        print(self.logger.name+" WARNING "+str(msg))
-        self.logger.warning(msg)
+    def warning(self, msg, exc_info=False):
+        if self._has_console:
+            print(self.logger.name+" WARNING "+str(msg))
+        self.logger.warning(msg, exc_info=exc_info)
 
-    def error(self, msg):
-        print(self.logger.name+" ERROR " + str(msg))
-        self.logger.error(msg)
+    def error(self, msg, exc_info=False):
+        if self._has_console:
+            print(self.logger.name+" ERROR " + str(msg))
+        self.logger.error(msg, exc_info=exc_info)
 
-    def fatal(self, msg):
-        print(self.logger.name+" FATAL " + str(msg))
-        self.logger.fatal(msg)
+    def fatal(self, msg, exc_info=False):
+        if self._has_console:
+            print(self.logger.name+" FATAL " + str(msg))
+        self.logger.fatal(msg, exc_info=exc_info)
 
 
 time_now = time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
 os.makedirs("./log", exist_ok=True)
 LOG_PATH = f"./log/{time_now}.log"
-LOG = Log(LOG_PATH)
+LOG_LEVEL = "DEBUG"
+logging.basicConfig(filename=LOG_PATH,
+                    filemode='a',
+                    format='%(asctime)s.%(msecs)03d - %(name)s - %(levelname)s - %(message)s',
+                    datefmt='%Y-%m-%d %H:%M:%S',
+                    level=LOG_LEVEL,
+                    encoding='utf-8')
+LOG = Log()
 del time_now
 LOG.debug("日志模块正常导入")
 

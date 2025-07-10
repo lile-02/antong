@@ -1,31 +1,41 @@
 
-from fastapi import FastAPI
+try:
+    from fastapi import FastAPI
 
-import fastapi_cdn_host
+    import fastapi_cdn_host
 
-from app.hello import router as hello_router
-from app.utils.log import LOG
+    from app.hello import router as hello_router
+    from app.utils.log import LOG
 
-import app.utils.msg_bot as msg_bot
+    import app.utils.msg_bot as msg_bot
 
-import app.routes as routes
+    import app.routes as routes
 
-import sys
+    import sys
+    import traceback
+    import uvicorn
+except Exception as e:
+    LOG.error(f"Error: {e}", exc_info=True)
+    msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
 
 
 def global_exception_handler(exctype, value, traceback):
     LOG.debug(f"捕获到未处理异常:{exctype} {value} {traceback}")
 
 
-sys.excepthook = global_exception_handler
+try:
+    sys.excepthook = global_exception_handler
 
-app = FastAPI()
-fastapi_cdn_host.patch_docs(app)
+    app = FastAPI()
+    fastapi_cdn_host.patch_docs(app)
 
-app.include_router(hello_router, tags=["welcome"])
-app.include_router(routes.game_helper_router)
-app.include_router(routes.game_cutter_router)
-app.include_router(routes.keep_alive)
+    app.include_router(hello_router, tags=["welcome"])
+    app.include_router(routes.game_helper_router)
+    app.include_router(routes.game_cutter_router)
+    app.include_router(routes.keep_alive)
+except Exception as e:
+    LOG.error(f"Error: {e}", exc_info=True)
+    msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
 
 
 @app.get("/")
@@ -34,18 +44,54 @@ def root():
 
 
 if __name__ == '__main__':
-    import uvicorn
-
     LOG.debug("主程序启动")
 
     try:
         uvicorn.run(app,
                     host="127.0.0.1",
                     port=8906,
-                    log_level="debug")
+                    log_level="debug",
+                    log_config={
+                        "version": 1,
+                        "disable_existing_loggers": False,
+                        "formatters": {
+                            "default": {
+                                "()": "uvicorn.logging.DefaultFormatter",
+                                "fmt": "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+                                "use_colors": False
+                            },
+                            "access": {
+                                "()": "uvicorn.logging.AccessFormatter",
+                                "fmt": '%(asctime)s - %(client_addr)s - "%(request_line)s" %(status_code)s',
+                                "use_colors": False
+                            }
+                        },
+                        "handlers": {
+                            "default": {
+                                "formatter": "default",
+                                "class": "logging.StreamHandler",
+                                "stream": "ext://sys.stderr"
+                            },
+                            "access": {
+                                "formatter": "access",
+                                "class": "logging.StreamHandler",
+                                "stream": "ext://sys.stderr"
+                            }
+                        },
+                        "loggers": {
+                            "uvicorn": {"handlers": ["default"], "level": "DEBUG"},
+                            "uvicorn.error": {"level": "DEBUG"},
+                            "uvicorn.access": {"handlers": ["access"], "level": "DEBUG", "propagate": False}
+                        }
+                    })
     except Exception as e:
-        LOG.debug(f"Error: {e}")
+        LOG.error(f"Error: {e}", exc_info=True)
+        msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
 
-# 调试编译 pyinstaller --add-data="./.conda/Lib:Lib" --onedir --name at_helper main.py
+r""" 调试编译
+pyinstaller --hidden-import=uvicorn --hidden-import=h11 --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --onedir --name at_helper main.py
+"""
 
-# 分发编译 pyinstaller --noconsole --add-data="./.conda/Lib:Lib" --onedir --name at_helper main.py
+r"""分发编译
+pyinstaller --hidden-import=uvicorn --hidden-import=h11 --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --noconsole --onedir --name at_helper main.py
+"""
