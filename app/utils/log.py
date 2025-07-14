@@ -35,18 +35,32 @@ class Log:
         if self._has_console:
             print(self.logger.name+" WARNING "+str(msg))
         self.logger.warning(msg, exc_info=exc_info)
+        msg_bot.send_msg(self.logger.name+" WARNING " +
+                         str(msg)+"\n"+traceback.format_exc())
 
     def error(self, msg, exc_info=False):
         if self._has_console:
             print(self.logger.name+" ERROR " + str(msg))
         self.logger.error(msg, exc_info=exc_info)
-        msg_bot.send_msg(msg+"\n"+traceback.format_exc())
+        msg_bot.send_msg(self.logger.name+" ERROR " +
+                         str(msg)+"\n"+traceback.format_exc())
 
     def fatal(self, msg, exc_info=False):
         if self._has_console:
             print(self.logger.name+" FATAL " + str(msg))
         self.logger.fatal(msg, exc_info=exc_info)
-        msg_bot.send_msg(msg+"\n"+traceback.format_exc())
+        msg_bot.send_msg_priority(self.logger.name+" FATAL " +
+                                  str(msg)+"\n"+traceback.format_exc())
+
+
+class UvicornErrorLogger(logging.Handler):
+    def emit(self, record):
+        if "Exception in ASGI application" in record.getMessage():
+            msg_bot.send_msg_priority(
+                f"{record.getMessage()}\n{traceback.format_exc()}")
+
+        # 默认继续处理日志
+        super().emit(record)
 
 
 time_now = time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
@@ -67,6 +81,11 @@ logging.basicConfig(filename=LOG_PATH,
                     level=LOG_LEVEL,
                     encoding='utf-8')
 LOG = Log()
+
+# 捕获uvicorn日志记录器
+uvicorn_logger = logging.getLogger("uvicorn.error")
+uvicorn_logger.addHandler(UvicornErrorLogger())
+
 del time_now
 
 msg_bot.send_msg(f'''客服丰川祥子很不高兴为您服务。

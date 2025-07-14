@@ -220,7 +220,7 @@ class ImageRecognizer:
             from sklearn.metrics import confusion_matrix
             cm = confusion_matrix(all_labels, all_preds)
             LOG.debug(f"\n{name}混淆矩阵:")
-            LOG.debug("\n"+cm)
+            LOG.debug("\n"+np.array2string(cm))
 
     @log_decorator("utils.image_recognition.ImageRecognizer")
     def predict(self, image_input: str | Image.Image) -> Dict[str, float]:

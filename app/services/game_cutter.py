@@ -1,3 +1,4 @@
+from pathlib import Path
 from app.utils.log import LOG, log_decorator
 from app.utils.image_recognition import ImageRecognizer
 from app.utils.input_simulator import InputSimulator
@@ -7,9 +8,12 @@ from app.config import *
 
 import app.utils.folder_operations as folder_ops
 import app.utils.file_operations as file_ops
+import app.utils.msg_bot as msg_bot
 
 
 import time
+import sys
+import os
 
 from PIL import ImageGrab
 
@@ -30,6 +34,33 @@ def __most_believe_tag(result: dict[str, float]):
 
 @log_decorator(__name__)
 def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
+    def __action_switch(action: Optional[GameCutterAction]):
+        # 如果拥有delay字段，则等待delay秒
+        if action == None:
+            return
+
+        action = action.model_dump()
+        if "delay" in i:
+            time.sleep(i["delay"])
+        # 执行操作
+        if i["action_type"] == "keyboard":
+            input_sim.key_press(i["action_name"])
+        elif i["action_type"] == "mouse" and i["action_name"] == "left_click":
+            input_sim.click(x=i["action_coordinate"]
+                            [0], y=i["action_coordinate"][1], button='left')
+        elif i["action_type"] == "mouse" and i["action_name"] == "right_click":
+            input_sim.click(x=i["action_coordinate"]
+                            [0], y=i["action_coordinate"][1], button='right')
+        elif i["action_type"] == "mouse" and i["action_name"] == "middle_click":
+            input_sim.click(x=i["action_coordinate"]
+                            [0], y=i["action_coordinate"][1], button='middle')
+        elif i["action_type"] == "mouse" and i["action_name"] == "scroll_up":
+            input_sim.scroll(clicks=1)
+        elif i["action_type"] == "mouse" and i["action_name"] == "scroll_down":
+            input_sim.scroll(clicks=-1)
+        else:
+            LOG.warning(f"未知操作类型 {i['action_type']}")
+
     # 检查是否存在模型文件
     if getattr(sys, 'frozen', False):
         RECOGNIZER_MODEL_PATH = f"{os.path.dirname(sys.executable)}/app/models/recognizer_model"
@@ -42,6 +73,8 @@ def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
     if not model_file:
         respond.code = 400
         respond.msg = "模型文件不存在"
+        LOG.error(
+            f"路径{RECOGNIZER_MODEL_PATH}下模型文件 {item.recognition_model} 不存在")
         return respond
     else:
         model_file = model_file[0]
@@ -67,35 +100,30 @@ def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
         result = __most_believe_tag(result)
         LOG.debug(f"识别结果：{result}")
 
-        # 判断是否拥有操作队列
+        if result == item.alert_tag:
+            LOG.warning(f"警告标签：{result} 附加信息：{item.alert_msg}")
+
         if result in item.action_queues:
+            # 判断是否拥有操作队列
             if item.action_queues[result] == []:
                 LOG.debug(f"{result} 操作队列为空")
                 continue
             LOG.debug(f"{result} 找到操作队列 {item.action_queues[result]}")
 
             for i in item.action_queues[result]:
-                # 如果拥有delay字段，则等待delay秒
-                if "delay" in i:
-                    time.sleep(i["delay"])
-                # 执行操作
-                if i["action_type"] == "keyboard":
-                    input_sim.key_press(i["action_name"])
-                elif i["action_type"] == "mouse" and i["action_name"] == "left_click":
-                    input_sim.click(x=i["action_coordinate"]
-                                    [0], y=i["action_coordinate"][1], button='left')
-                elif i["action_type"] == "mouse" and i["action_name"] == "right_click":
-                    input_sim.click(x=i["action_coordinate"]
-                                    [0], y=i["action_coordinate"][1], button='right')
-                elif i["action_type"] == "mouse" and i["action_name"] == "middle_click":
-                    input_sim.click(x=i["action_coordinate"]
-                                    [0], y=i["action_coordinate"][1], button='middle')
-                elif i["action_type"] == "mouse" and i["action_name"] == "scroll_up":
-                    input_sim.scroll(clicks=1)
-                elif i["action_type"] == "mouse" and i["action_name"] == "scroll_down":
-                    input_sim.scroll(clicks=-1)
-                else:
-                    LOG.warning(f"未知操作类型 {i['action_type']}")
+                __action_switch(i)
+
+            # 判断是否为结束标签
+            if result == item.finish_tag:
+                for i in item.finish_action:
+                    __action_switch(i)
+                break
+
+        elif result == item.finish_tag:
+            # 判断是否为结束标签
+            for i in item.finish_action:
+                __action_switch(i)
+            break
 
     if screenshot_count >= screenshot_count_max:
         respond.code = 408
