@@ -1,11 +1,10 @@
-
+from app.utils.log import LOG
 try:
     from fastapi import FastAPI
 
     import fastapi_cdn_host
 
     from app.hello import router as hello_router
-    from app.utils.log import LOG
 
     import app.utils.msg_bot as msg_bot
 

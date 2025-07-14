@@ -1,3 +1,4 @@
+from anyio import Path
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -8,16 +9,25 @@ from typing import Dict
 import os
 import numpy as np
 import ssl
+import sys
 
+from app.utils import msg_bot
 from app.utils.log import LOG,  log_decorator
 
 # 禁用 SSL 证书验证
 ssl._create_default_https_context = ssl._create_unverified_context
 
 # PyTorch预设环境变量
-torch.hub.set_dir('./cache/torch_cache')  # 设置模型缓存目录
-os.environ['TORCH_HOME'] = './cache/torch_cache'  # 设置Torch主目录
-os.environ['TORCHVISION_HOME'] = './cache/torch_cache'  # 设置TorchVision缓存目录
+if getattr(sys, 'frozen', False):
+    base_dir = os.path.dirname(sys.executable)
+else:
+    base_dir = os.path.dirname(Path(__file__).parent.parent)
+torch.hub.set_dir(
+    f'{base_dir}/cache/torch_cache')  # 设置模型缓存目录
+# 设置Torch主目录
+os.environ['TORCH_HOME'] = f'{base_dir}/cache/torch_cache'
+# 设置TorchVision缓存目录
+os.environ['TORCHVISION_HOME'] = f'{base_dir}/cache/torch_cache'
 
 
 class ImageRecognizer:

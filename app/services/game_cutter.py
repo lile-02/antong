@@ -31,6 +31,11 @@ def __most_believe_tag(result: dict[str, float]):
 @log_decorator(__name__)
 def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
     # 检查是否存在模型文件
+    if getattr(sys, 'frozen', False):
+        RECOGNIZER_MODEL_PATH = f"{os.path.dirname(sys.executable)}/app/models/recognizer_model"
+    else:
+        RECOGNIZER_MODEL_PATH = f"{Path(__file__).parent.parent}/app/models/recognizer_model"
+
     model_file = file_ops.is_file_exist(
         RECOGNIZER_MODEL_PATH, item.recognition_model)
 

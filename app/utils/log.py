@@ -1,13 +1,18 @@
 
 import logging
 import os
+from pathlib import Path
 import time
 import sys
+import traceback
+
+from app.utils import msg_bot
 
 
 class Log:
     def __init__(self, log_name="root"):
-        self._has_console = hasattr(sys.stdout, 'isatty') and sys.stdout.isatty()
+        self._has_console = hasattr(
+            sys.stdout, 'isatty') and sys.stdout.isatty()
 
         self.logger = logging.getLogger(log_name)
 
@@ -35,16 +40,25 @@ class Log:
         if self._has_console:
             print(self.logger.name+" ERROR " + str(msg))
         self.logger.error(msg, exc_info=exc_info)
+        msg_bot.send_msg(msg+"\n"+traceback.format_exc())
 
     def fatal(self, msg, exc_info=False):
         if self._has_console:
             print(self.logger.name+" FATAL " + str(msg))
         self.logger.fatal(msg, exc_info=exc_info)
+        msg_bot.send_msg(msg+"\n"+traceback.format_exc())
 
 
 time_now = time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
-os.makedirs("./log", exist_ok=True)
-LOG_PATH = f"./log/{time_now}.log"
+
+if getattr(sys, 'frozen', False):
+    log_dir = os.path.dirname(sys.executable)
+else:
+    log_dir = Path(__file__).parent.parent
+
+log_dir = os.path.join(log_dir, "log")
+os.makedirs(log_dir, exist_ok=True)
+LOG_PATH = os.path.join(log_dir, f"{time_now}.log")
 LOG_LEVEL = "DEBUG"
 logging.basicConfig(filename=LOG_PATH,
                     filemode='a',
@@ -54,6 +68,10 @@ logging.basicConfig(filename=LOG_PATH,
                     encoding='utf-8')
 LOG = Log()
 del time_now
+
+msg_bot.send_msg(f'''客服丰川祥子很不高兴为您服务。
+         日志路径：{LOG_PATH}
+         ''')
 LOG.debug("日志模块正常导入")
 
 # TODO 实现fastapi的全局异常捕获
@@ -80,15 +98,3 @@ def log_decorator(module_name):
             return result
         return wrapper
     return decorator
-
-
-if __name__ == "__main__":
-    import time
-    time_now = time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
-    os.makedirs("./log", exist_ok=True)
-    log_path = f"./log/{time_now}.log"
-    LOG = Log(log_path)
-    LOG.info("日志测试")
-    # 子日志写法
-    LOG_son = Log(log_path, "son")
-    LOG_son.info("子日志测试")

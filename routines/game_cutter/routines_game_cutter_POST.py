@@ -6,11 +6,16 @@ from typing import Dict, Any
 
 # 重定向工作目录到.exe所在目录或脚本所在目录
 import os
-os.chdir(os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__)))
+
+if getattr(sys, 'frozen', False):
+    os.chdir(os.path.dirname(sys.executable))
+else:
+    os.chdir(os.path.dirname(__file__))
 
 # 配置
 post_url = "http://127.0.0.1:8906/game_cutter/begin_game_cut"
-json_path = Path(sys.executable).parent / "routines_game_cutter_POST.json" if getattr(sys, 'frozen', False) else Path(__file__).parent / "routines_game_cutter_POST.json"
+json_path = Path(os.path.dirname(sys.executable)).parent / "routines_game_cutter_POST.json" if getattr(
+    sys, 'frozen', False) else Path(__file__).parent / "routines_game_cutter_POST.json"
 headers = {"Content-Type": "application/json"}
 
 
@@ -19,8 +24,10 @@ def load_payload() -> Dict[str, Any]:
     # 尝试多个可能的文件位置
     possible_paths = [
         json_path,  # 主路径(根据是否编译选择)
-        Path(sys.executable).parent / "routines" / "game_cutter" / "routines_game_cutter_POST.json",  # 编译后的标准路径
-        Path(__file__).parent.parent.parent / "routines" / "game_cutter" / "routines_game_cutter_POST.json",  # 源代码路径
+        Path(os.path.dirname(sys.executable)).parent / "routines" /
+        "game_cutter" / "routines_game_cutter_POST.json",  # 编译后的标准路径
+        Path(__file__).parent.parent.parent / "routines" /
+        "game_cutter" / "routines_game_cutter_POST.json",  # 源代码路径
         Path("routines_game_cutter_POST.json")  # 当前工作目录
     ]
 

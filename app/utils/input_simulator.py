@@ -4,7 +4,6 @@
 import time
 from typing import Union, Tuple
 
-from torch import log_
 try:
     import pyautogui
     from pynput import keyboard, mouse
@@ -13,6 +12,9 @@ except ImportError:
         "Required packages not found. Please install pyautogui and pynput first.")
 
 from app.utils.log import LOG, log_decorator
+
+# 禁用安全保护
+pyautogui.FAILSAFE = False
 
 
 class InputSimulator:
@@ -72,7 +74,7 @@ class InputSimulator:
 
     # 鼠标操作
     @log_decorator(".utils.input_simulator.InputSimulator.")
-    def move_to(self, x: int, y: int, duration: float = 0.5):
+    def move_to(self, x: int, y: int, duration: float = 0.1):
         """
         移动鼠标到指定坐标
 
@@ -84,7 +86,7 @@ class InputSimulator:
         pyautogui.moveTo(x, y, duration=duration)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
-    def move_rel(self, x: int, y: int, duration: float = 0.5):
+    def move_rel(self, x: int, y: int, duration: float = 0.1):
         """
         相对当前位置移动鼠标
 
@@ -113,7 +115,7 @@ class InputSimulator:
         pyautogui.click(button=button, clicks=clicks, interval=interval)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
-    def drag_to(self, x: int, y: int, duration: float = 0.5, button: str = 'left'):
+    def drag_to(self, x: int, y: int, duration: float = 0.1, button: str = 'left'):
         """
         按住鼠标按键拖动到指定坐标
 

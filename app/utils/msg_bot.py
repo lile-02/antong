@@ -1,5 +1,3 @@
-from app.utils.log import LOG, log_decorator
-
 from app.config import MSG_BOT_WEBHOOK_LOW_PRIORITY as LOW_PRIORITY_WEBHOOK
 from app.config import MSG_BOT_WEBHOOK_HIGH_PRIORITY as HIGH_PRIORITY_WEBHOOK
 
@@ -59,6 +57,3 @@ def send_msg(msg):
 def send_msg_priority(msg):
     # 快速发送一条高优先级消息
     __send_msg_priority(f"{msg_head} <at user_id=\"all\"> 所有人 </at> {msg}")
-
-
-send_msg(f"客服丰川祥子很不高兴为您服务。")
