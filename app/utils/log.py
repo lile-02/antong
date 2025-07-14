@@ -35,8 +35,8 @@ class Log:
         if self._has_console:
             print(self.logger.name+" WARNING "+str(msg))
         self.logger.warning(msg, exc_info=exc_info)
-        msg_bot.send_msg(self.logger.name+" WARNING " +
-                         str(msg)+"\n"+traceback.format_exc())
+        # msg_bot.send_msg(self.logger.name+" WARNING " +
+        # str(msg)+"\n"+traceback.format_exc())
 
     def error(self, msg, exc_info=False):
         if self._has_console:

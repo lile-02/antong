@@ -13,19 +13,16 @@ except ImportError:
 
 from app.utils.log import LOG, log_decorator
 
-# 禁用安全保护
-pyautogui.FAILSAFE = False
-
 
 class InputSimulator:
-    def __init__(self, fail_safe: bool = True):
+    def __init__(self, fail_safe: bool = False):
         """
         初始化输入模拟器
 
         Args:
             fail_safe: 启用安全保护功能(移动鼠标到角落可中止)
         """
-        pyautogui.FAILSAFE = fail_safe
+        pyautogui.FAILSAFE = fail_safe  # 默认禁用安全保护
         self.keyboard_controller = keyboard.Controller()
         self.mouse_controller = mouse.Controller()
 

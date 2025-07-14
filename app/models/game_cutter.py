@@ -34,11 +34,11 @@ class GameCutterModel(BaseModel):
     finish_tag: str = Field(
         description="结束标签：当程序内部获得此标签时认为游戏切片任务已经成功完成。结束标签的判定在action_queues执行之后，因此如果action_queues中有结束标签及相关操作，则执行逻辑为：action_queues -> 结束 -> finish_action。", default="finish", example="finish")
     finish_action: Optional[list[GameCutterAction]] = Field(
-        description="结束操作：当游戏切片任务完成时，执行此操作。", example=[{"action_type": "keyboard", "action_name": "esc"}])
+        description="结束操作：当游戏切片任务完成时，执行此操作。", default=[], example=[{"action_type": "keyboard", "action_name": "esc"}])
     alert_tag: Optional[str] = Field(
-        description="警告标签：当检测到此标签时，程序会抛出log.error，但是如果在action_queues中，则继续执行。", example="unknown_game")
+        description="警告标签：当检测到此标签时，程序会抛出log.error，但是如果在action_queues中，则继续执行。", default="unknown_game", example="unknown_game")
     alert_msg: Optional[str] = Field(
-        description="警告信息：当检测到alert_tag时，抛出此信息。", example="未知游戏画面")
+        description="警告信息：当检测到alert_tag时，抛出此信息。", default="未知游戏画面", example="未知游戏画面")
     timeout: Union[int, float] = Field(
         description="超时时间，单位秒。并不精确，实际超时时间可能会多几秒。", default=120, example=120)
 

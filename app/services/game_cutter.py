@@ -124,6 +124,8 @@ def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
             for i in item.finish_action:
                 __action_switch(i)
             break
+        else:
+            LOG.debug(f"未捕获到的标签{result}，跳过")
 
     if screenshot_count >= screenshot_count_max:
         respond.code = 408
