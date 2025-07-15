@@ -56,84 +56,6 @@ kernel32.WriteProcessMemory.argtypes = (
 
 
 @log_decorator("utils.memory")
-def get_process_id(process_name):
-    """
-    获取进程id
-
-    Args:
-        process_name(str): 进程名
-
-    Returns:
-        int: 进程id
-    """
-    try:
-        # 使用pymem.process模块枚举进程
-        process = pymem.process.process_from_name(process_name)
-        if not process:
-            raise pymem.exception.ProcessError(f"找不到进程: {process_name}")
-
-        # 安全获取进程ID属性
-        process_id = getattr(process, 'th32ProcessID', None) or \
-            getattr(process, 'process_id', None)
-        if process_id is None:
-            raise AttributeError("进程对象缺少ID属性")
-
-        LOG.debug(f"找到进程: {process_name}, PID: {process_id}")
-        return process_id
-
-    except pymem.exception.ProcessError as e:
-        LOG.error(f"进程操作错误: {str(e)}")
-        raise
-    except AttributeError as e:
-        LOG.error(f"进程对象属性错误: {str(e)}")
-        raise
-    except Exception as e:
-        LOG.error(f"获取进程ID时发生错误: {str(e)}")
-        raise
-
-
-@log_decorator("utils.memory")
-def get_mem_address(process_id, offset):
-    """
-    获取内存地址
-
-    Args:
-        process_id(int): 进程id
-        offset(list[int]): 偏移量
-
-    Returns:
-        int: 内存地址
-
-    """
-
-    # 获取进程内存基址
-    pm = pymem.Pymem(process_id)
-    LOG.debug(f"进程名: {pm.process_base.name},id: {process_id}")
-    base_address = pm.process_base.lpBaseOfDll
-    LOG.debug(f"base_address: {base_address}（{hex(base_address)}）")
-
-    address = base_address + offset[0]
-    LOG.debug(f"基地址指向: {address}({hex(address)})")
-    # 计算偏移地址
-    # 偏移地址
-    for i in range(1, len(offset)-1):
-        # 指针取值
-        try:
-            LOG.debug(f"{address}偏移{offset[i]}至{base_address + offset[i]}")
-            address = pm.read_int(address + offset[i])
-            LOG.debug(f"指针取值: {address}")
-        except Exception as e:
-            LOG.error(
-                f"获取{address}偏移{offset[i]}至{base_address + offset[i]}指针取值失败")
-            LOG.error(str(e))
-            raise Exception("指针取值失败")
-
-    address = address + offset[-1]
-    LOG.debug(f"最终地址: {address}，值为: {pm.read_int(address)}")
-    return address
-
-
-@log_decorator("utils.memory")
 def __parse_pattern(aob_code):
     """解析特征码字符串为模式列表（支持通配符?和??）"""
     pattern = []
@@ -275,6 +197,84 @@ def __aob_scan(pm, start, end, aob_code):
 
 
 @log_decorator("utils.memory")
+def get_process_id(process_name):
+    """
+    获取进程id
+
+    Args:
+        process_name(str): 进程名
+
+    Returns:
+        int: 进程id
+    """
+    try:
+        # 使用pymem.process模块枚举进程
+        process = pymem.process.process_from_name(process_name)
+        if not process:
+            raise pymem.exception.ProcessError(f"找不到进程: {process_name}")
+
+        # 安全获取进程ID属性
+        process_id = getattr(process, 'th32ProcessID', None) or \
+            getattr(process, 'process_id', None)
+        if process_id is None:
+            raise AttributeError("进程对象缺少ID属性")
+
+        LOG.debug(f"找到进程: {process_name}, PID: {process_id}")
+        return process_id
+
+    except pymem.exception.ProcessError as e:
+        LOG.error(f"进程操作错误: {str(e)}")
+        raise
+    except AttributeError as e:
+        LOG.error(f"进程对象属性错误: {str(e)}")
+        raise
+    except Exception as e:
+        LOG.error(f"获取进程ID时发生错误: {str(e)}")
+        raise
+
+
+@log_decorator("utils.memory")
+def get_mem_address(process_id, offset):
+    """
+    获取内存地址
+
+    Args:
+        process_id(int): 进程id
+        offset(list[int]): 偏移量
+
+    Returns:
+        int: 内存地址
+
+    """
+
+    # 获取进程内存基址
+    pm = pymem.Pymem(process_id)
+    LOG.debug(f"进程名: {pm.process_base.name},id: {process_id}")
+    base_address = pm.process_base.lpBaseOfDll
+    LOG.debug(f"base_address: {base_address}（{hex(base_address)}）")
+
+    address = base_address + offset[0]
+    LOG.debug(f"基地址指向: {address}({hex(address)})")
+    # 计算偏移地址
+    # 偏移地址
+    for i in range(1, len(offset)-1):
+        # 指针取值
+        try:
+            LOG.debug(f"{address}偏移{offset[i]}至{base_address + offset[i]}")
+            address = pm.read_int(address + offset[i])
+            LOG.debug(f"指针取值: {address}")
+        except Exception as e:
+            LOG.error(
+                f"获取{address}偏移{offset[i]}至{base_address + offset[i]}指针取值失败")
+            LOG.error(str(e))
+            raise Exception("指针取值失败")
+
+    address = address + offset[-1]
+    LOG.debug(f"最终地址: {address}，值为: {pm.read_int(address)}")
+    return address
+
+
+@log_decorator("utils.memory")
 def get_address_by_aob(process_id, aob):
     # 使用 aob 搜索
     # 获得进程的基地址
@@ -408,88 +408,6 @@ def get_code_block(process_id, address, max_bytes=3000, aob_code: str = None):
 
 
 @log_decorator("utils.memory")
-def allocate_memory(process_id: int, length: int):
-    '''
-    申请一块内存空间
-
-    Args:
-        process_id (int): 目标进程ID
-        length (int): 要申请的内存空间长度，单位字节
-
-    returns:
-        tuple[int, int]: (起始地址, 结束地址)
-
-    '''
-    # 参数验证
-    if not isinstance(process_id, int) or process_id <= 0:
-        raise ValueError("必须提供有效的进程ID")
-    if not isinstance(length, int) or length <= 0:
-        raise ValueError("长度必须是正整数")
-
-    try:
-        LOG.debug(f"尝试分配内存: PID={process_id}, 长度={length}字节")
-        pm = pymem.Pymem(process_id)
-
-        # 分配内存
-        address = pm.allocate(length)
-        LOG.debug(
-            f"内存分配成功: 起始地址= {hex(address)} , 结束地址= {hex(address + length)} ")
-
-        return hex(address), hex(address + length)
-
-    # except pymem.exception.ProcessError:
-    #     error_msg = f"无法找到进程ID: {process_id}"
-    #     LOG.error(error_msg)
-    #     raise MemoryError(error_msg)
-    # except pymem.exception.MemoryAllocationError as e:
-    #     error_msg = f"内存分配失败: {str(e)}"
-    #     LOG.error(error_msg)
-    #     raise MemoryError(error_msg)
-    except Exception as e:
-        error_msg = f"内存分配发生意外错误: {str(e)}"
-        LOG.error(error_msg)
-        raise MemoryError(error_msg)
-
-
-@log_decorator("utils.memory")
-def allocate_memory_near(process_id, target_address, size, protection=PAGE_READWRITE):
-    """
-    在指定进程的指定地址申请一块内存。
-    如果没申请到，返回None
-
-    Args:
-        process_id: 目标进程id
-        target_address: 要分配的目标地址
-        size: 要分配的内存大小(字节)
-        protection: 内存保护标志，默认可读写
-
-    Returns:
-        Optional[tuple[int, int]]: (起始地址, 结束地址) | None
-    """
-    # 验证参数
-    target_address = type_analysis.hex_check(target_address)
-
-    h_process = kernel32.OpenProcess(PROCESS_ALL_ACCESS, False, process_id)
-    if not h_process:
-        return None
-
-    LOG.debug(f"尝试在{target_address}分配内存")
-    address = kernel32.VirtualAllocEx(
-        h_process,
-        target_address,
-        size,
-        MEM_RESERVE | MEM_COMMIT,
-        protection
-    )
-
-    if not address:
-        kernel32.CloseHandle(h_process)
-        return None
-
-    return (address, address + size)
-
-
-@log_decorator("utils.memory")
 def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=2147483647):
     """
     在内存中搜索最近（包括前后）的连续空代码序列，未搜索到返回None
@@ -503,25 +421,6 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
     Returns:
         Optional[tuple[int, int]]: (起始地址, 结束地址) | None
     """
-
-    # class CacheBlocks():
-    #     def __init__(self):
-    #         '''
-    #         self.data 数据块
-    #         self.cursor 内部指针（相对起始地址的偏移）
-    #         self.start 起始地址
-    #         self.end 结束地址,是最后一个字节的下一个地址
-    #         '''
-    #         self.data = None
-    #         self.cursor = 0x0
-    #         self.start = 0x0
-    #         self.end = 0x0
-
-    #     @log_decorator("utils.memory.CacheBlocks")
-    #     def debug_print(self):
-    #         LOG.debug(
-    #             f"缓存块: 起始地址={hex(self.start)}, 结束地址={hex(self.end)}, 内部指针={hex(self.cursor)}")
-    #         LOG.debug(f"缓存块内容: {self.data} hex={self.data.hex(' ')}")
 
     @log_decorator("utils.memory.get_near_empty_code_sequence")
     def __find_empty_sequence(mode, empty, cursor):
@@ -597,38 +496,6 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
             # 往前搜索要反着算
             return (back[0]+1, back[0]+sequence_len-2)
 
-    # # 第一次构建缓存块对象
-    # block_prev = CacheBlocks()
-    # block_next = CacheBlocks()
-    # block = CacheBlocks()
-
-    # block_prev.start = cursor
-    # block_prev.end = block_prev.start + sequence_len
-    # block_prev.data = get_memory_bytes(process_id, cursor, sequence_len)
-
-    # block_prev.debug_print()
-
-    # block_next.start = block_prev.end
-    # block_next.end = block_next.start + sequence_len
-    # block_next.data = get_memory_bytes(
-    #     process_id, block_next.start, sequence_len)
-
-    # block_next.debug_print()
-
-    # block.start = block_prev.start
-    # block.end = block_next.end
-    # block.data = block_prev.data + block_next.data
-
-    # block.debug_print()
-
-    # # 在缓存块中搜索空代码序列
-    # for i in block.data:
-    #     if i in empty:
-    #         print(i)
-
-    # # 第二次构建
-    # while max_bytes > 0:
-
 
 @log_decorator("utils.memory")
 def get_process_memory_range(process_name):
@@ -681,6 +548,80 @@ def get_process_memory_range(process_name):
     except Exception as e:
         print(f"获取内存范围失败: {e}")
         return None
+
+
+@log_decorator("utils.memory")
+def allocate_memory(process_id: int, length: int):
+    '''
+    申请一块内存空间
+
+    Args:
+        process_id (int): 目标进程ID
+        length (int): 要申请的内存空间长度，单位字节
+
+    returns:
+        tuple[int, int]: (起始地址, 结束地址)
+
+    '''
+    # 参数验证
+    if not isinstance(process_id, int) or process_id <= 0:
+        raise ValueError("必须提供有效的进程ID")
+    if not isinstance(length, int) or length <= 0:
+        raise ValueError("长度必须是正整数")
+
+    try:
+        LOG.debug(f"尝试分配内存: PID={process_id}, 长度={length}字节")
+        pm = pymem.Pymem(process_id)
+
+        # 分配内存
+        address = pm.allocate(length)
+        LOG.debug(
+            f"内存分配成功: 起始地址= {hex(address)} , 结束地址= {hex(address + length)} ")
+
+        return hex(address), hex(address + length)
+
+    except Exception as e:
+        error_msg = f"内存分配发生意外错误: {str(e)}"
+        LOG.error(error_msg)
+        raise MemoryError(error_msg)
+
+
+@log_decorator("utils.memory")
+def allocate_memory_near(process_id, target_address, size, protection=PAGE_READWRITE):
+    """
+    在指定进程的指定地址申请一块内存。
+    如果没申请到，返回None
+
+    Args:
+        process_id: 目标进程id
+        target_address: 要分配的目标地址
+        size: 要分配的内存大小(字节)
+        protection: 内存保护标志，默认可读写
+
+    Returns:
+        Optional[tuple[int, int]]: (起始地址, 结束地址) | None
+    """
+    # 验证参数
+    target_address = type_analysis.hex_check(target_address)
+
+    h_process = kernel32.OpenProcess(PROCESS_ALL_ACCESS, False, process_id)
+    if not h_process:
+        return None
+
+    LOG.debug(f"尝试在{target_address}分配内存")
+    address = kernel32.VirtualAllocEx(
+        h_process,
+        target_address,
+        size,
+        MEM_RESERVE | MEM_COMMIT,
+        protection
+    )
+
+    if not address:
+        kernel32.CloseHandle(h_process)
+        return None
+
+    return (address, address + size)
 
 
 LOG.debug("内存操作模块正常导入")
