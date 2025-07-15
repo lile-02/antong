@@ -108,7 +108,11 @@ class InputSimulator:
             interval: 点击间隔时间(秒)
         """
         if x is not None and y is not None:
-            self.move_to(x, y)
+            while not pyautogui.position() == (x, y):
+                LOG.debug(f"鼠标位置不正确({pyautogui.position()})，正在尝试移动至{x, y}")
+                # 检测鼠标位置是否到位，防止点击失败
+                self.move_to(x, y)
+                time.sleep(0.1)
         pyautogui.click(button=button, clicks=clicks, interval=interval)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
