@@ -5,11 +5,11 @@ import time
 from typing import Union, Tuple
 
 try:
-    import pyautogui
+    import pydirectinput
     from pynput import keyboard, mouse
 except ImportError:
     raise ImportError(
-        "Required packages not found. Please install pyautogui and pynput first.")
+        "Required packages not found. Please install pydirectinput and pynput first.")
 
 from app.utils.log import LOG, log_decorator
 
@@ -22,7 +22,7 @@ class InputSimulator:
         Args:
             fail_safe: 启用安全保护功能(移动鼠标到角落可中止)
         """
-        pyautogui.FAILSAFE = fail_safe  # 默认禁用安全保护
+        # pydirectinput没有FAILSAFE功能，忽略此设置
         self.keyboard_controller = keyboard.Controller()
         self.mouse_controller = mouse.Controller()
 
@@ -36,17 +36,19 @@ class InputSimulator:
             presses: 按键次数
             interval: 按键间隔时间(秒)
         """
-        pyautogui.press(key, presses=presses, interval=interval)
+        for _ in range(presses):
+            pydirectinput.press(key)
+            time.sleep(interval)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def key_down(self, key: str):
         """按住按键不放"""
-        pyautogui.keyDown(key)
+        pydirectinput.keyDown(key)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def key_up(self, key: str):
         """释放按键"""
-        pyautogui.keyUp(key)
+        pydirectinput.keyUp(key)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def hotkey(self, *keys: str):
@@ -56,7 +58,10 @@ class InputSimulator:
         Args:
             *keys: 要按下的键序列(如'ctrl','shift','esc')
         """
-        pyautogui.hotkey(*keys)
+        for key in keys:
+            pydirectinput.keyDown(key)
+        for key in reversed(keys):
+            pydirectinput.keyUp(key)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def write(self, text: str, interval: float = 0.1):
@@ -67,7 +72,7 @@ class InputSimulator:
             text: 要输入的文本
             interval: 按键间隔时间(秒)
         """
-        pyautogui.write(text, interval=interval)
+        pydirectinput.write(text, interval=interval)
 
     # 鼠标操作
     @log_decorator(".utils.input_simulator.InputSimulator.")
@@ -80,7 +85,8 @@ class InputSimulator:
             y: Y坐标
             duration: 移动所需时间(秒)
         """
-        pyautogui.moveTo(x, y, duration=duration)
+        pydirectinput.moveTo(x, y)
+        time.sleep(duration)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def move_rel(self, x: int, y: int, duration: float = 0.1):
@@ -92,7 +98,8 @@ class InputSimulator:
             y: Y轴移动像素数
             duration: 移动所需时间(秒)
         """
-        pyautogui.moveRel(x, y, duration=duration)
+        pydirectinput.move(x, y)
+        time.sleep(duration)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def click(self, x: int = None, y: int = None,
@@ -108,12 +115,14 @@ class InputSimulator:
             interval: 点击间隔时间(秒)
         """
         if x is not None and y is not None:
-            while not pyautogui.position() == (x, y):
-                LOG.debug(f"鼠标位置不正确({pyautogui.position()})，正在尝试移动至{x, y}")
+            while not pydirectinput.position() == (x, y):
+                LOG.debug(f"鼠标位置不正确({pydirectinput.position()})，正在尝试移动至{x, y}")
                 # 检测鼠标位置是否到位，防止点击失败
                 self.move_to(x, y)
                 time.sleep(0.1)
-        pyautogui.click(button=button, clicks=clicks, interval=interval)
+        for _ in range(clicks):
+            pydirectinput.click(button=button)
+            time.sleep(interval)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def drag_to(self, x: int, y: int, duration: float = 0.1, button: str = 'left'):
@@ -126,7 +135,9 @@ class InputSimulator:
             duration: 拖动所需时间(秒)
             button: 'left','right'或'middle'
         """
-        pyautogui.dragTo(x, y, duration=duration, button=button)
+        pydirectinput.mouseDown(button=button)
+        self.move_to(x, y, duration)
+        pydirectinput.mouseUp(button=button)
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def scroll(self, clicks: int):
@@ -142,12 +153,12 @@ class InputSimulator:
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def get_position(self) -> Tuple[int, int]:
         """获取当前鼠标位置"""
-        return pyautogui.position()
+        return pydirectinput.position()
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def get_screen_size(self) -> Tuple[int, int]:
         """获取屏幕尺寸"""
-        return pyautogui.size()
+        return pydirectinput.size()
 
     @log_decorator(".utils.input_simulator.InputSimulator.")
     def wait(self, seconds: float):
