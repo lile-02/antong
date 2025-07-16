@@ -1,9 +1,18 @@
-import tkinter as tk
-from tkinter import messagebox
-import requests
-import json
+
 from typing import Dict, List
-from app.models.game_helper import *
+import json
+import requests
+from tkinter import messagebox
+import tkinter as tk
+import sys
+from pathlib import Path
+import time
+
+sys.path.append(str(Path(__file__).parent.parent.parent))
+
+
+if True:
+    from app.models.game_helper import *
 
 ip = "127.0.0.1"
 port = 8906
@@ -30,6 +39,8 @@ def create_injection_payload(json_data: Dict, mod_id: str, mod_data: Dict) -> Di
         bit=json_data["bit"],
         injection_code=mod_data["injection_code"],
         restore_code=mod_data["restore_code"],
+        module=mod_data["module"],
+        offset=mod_data["offset"],
         aob_code=mod_data["aob_code"]
     ).model_dump()
 
@@ -68,4 +79,4 @@ def create_gui(json_path: str):
 # 主程序
 if __name__ == "__main__":
     # 可以根据需要加载不同的JSON文件
-    create_gui("./routines_POST_64.json")
+    create_gui("./routines/game_helper/routines_POST_64.json")

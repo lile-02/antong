@@ -31,6 +31,37 @@ def is_assembly_or_machine_code(code):
     # 不是机器码就是汇编码
 
 
+def bytearray_check(bytearray_obj):
+    '''
+    统一输入的字节数组格式为python的字节数组类型。
+    输入如："8B 81 FC 00 00 00 C3"、"90909090"、b"8B81FC000000C3"、bytearray(b"8B81FC000000C3")等等。
+
+    Args:
+        bytearray_obj(optional[str,bytes,bytearray]): 要转换的字节数组
+    Returns:
+        bytearray: 转换后的字节数组
+    '''
+
+    if isinstance(bytearray_obj, (bytes, bytearray)):
+        # 判断是否是字节数组类型
+        return bytearray(bytearray_obj)
+    elif isinstance(bytearray_obj, str):
+        # 判断是否是字符串类型
+        if all(c in "0123456789abcdefABCDEF " for c in bytearray_obj):
+            # 判断字符串是否是16进制字符串
+            # 去除空格
+            bytearray_obj = bytearray_obj.replace(" ", "")
+            return bytearray.fromhex(bytearray_obj)
+        else:
+            # 字符串不是16进制字符串，抛出异常
+            raise TypeError(
+                f"bytearray_check 输入参数 {bytearray_obj} 类型错误：{type(bytearray_obj)}")
+    else:
+        # 输入参数类型错误，抛出异常
+        raise TypeError(
+            f"bytearray_check 输入参数 {bytearray_obj} 类型错误：{type(bytearray_obj)}")
+
+
 @log_decorator("utils.type_analysis")
 def hex_check(hex_str):
     '''
@@ -52,11 +83,11 @@ def hex_check(hex_str):
         if all(c in "0123456789abcdefABCDEF" for c in hex_str):
             return int(hex_str, 16)
         else:
-            raise TypeError("hex_check {hex_str}并非以0x开头的16进制字符串")
+            raise TypeError(f"hex_check {hex_str}并非以0x开头的16进制字符串")
     elif isinstance(hex_str, int):
         return hex_str
     else:
-        raise TypeError("hex_check 输入参数类型错误：{hex_str}")
+        raise TypeError(f"hex_check 输入参数 {hex_str} 类型错误：{type(hex_str)}")
 
 
 @log_decorator("utils.type_analysis")
@@ -77,11 +108,11 @@ def oct_check(oct_str):
         if all(c in "01234567" for c in oct_str):
             return int(oct_str, 8)
         else:
-            raise TypeError("oct_check {oct_str}并非以0o开头的8进制字符串")
+            raise TypeError(f"oct_check {oct_str}并非以0o开头的8进制字符串")
     elif isinstance(oct_str, int):
         return oct_str
     else:
-        raise TypeError("oct_check 输入参数类型错误：{oct_str}")
+        raise TypeError(f"oct_check 输入参数 {oct_str} 类型错误：{type(oct_str)}")
 
 
 LOG.debug("类型分析模块正常导入")

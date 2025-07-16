@@ -33,11 +33,18 @@ def code_injection(item: mode_injection):
     respond = mode_injection_respond(code=422, id=None, msg="Invalid")
 
     if item.bit == "32":
-        LOG.debug(f"32位注入：{item}")
+        game_helper.code_injection(item, respond, "32")
     elif item.bit == "64":
-        game_helper.code_injection_64(item, respond)
-        LOG.debug(f"64位注入：{item}")
+        game_helper.code_injection(item, respond, "64")
+    else:
+        LOG.warning(f"无效位数：{item}")
+        respond.code = 500
+        respond.msg = "Invalid bit"
 
+    if respond.code != 200:
+        LOG.warning(f"注入失败：{item},{respond.msg}")
+
+    LOG.debug(respond.model_dump_json())
     return respond
 
 

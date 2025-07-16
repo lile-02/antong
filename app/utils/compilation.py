@@ -112,7 +112,7 @@ def merge_machine_code(code_list, address=0x1000):
         address: 起始地址，默认为0x1000
 
     Returns:
-        str: 合并后的机器码的16进制表示字符串(无空格和小写字母)
+        bytearray: 合并后的机器码
     '''
     processed_codes = []
     for idx, code in enumerate(code_list):
@@ -138,7 +138,7 @@ def merge_machine_code(code_list, address=0x1000):
             LOG.debug(f"机器码直接处理: {hex_code}")
 
         processed_codes.append(hex_code)
-    return "".join(processed_codes)
+    return bytearray.fromhex("".join(processed_codes))
 
 
 LOG.debug("正常导入编译模块")

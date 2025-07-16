@@ -19,34 +19,35 @@ def injection_code(process_id, address, machine_code):
     Args:
         process_id (int): 进程ID
         address (optional[int, str]): 注入地址(支持16进制字符串)
-        machine_code (bytes): 机器码字节
+        machine_code Union[bytes,bytearray]: 机器码字节
 
     Returns:
         tuple[int, int]: (起始地址, 结束地址)
     """
     # 类型检查
     address = type_analysis.hex_check(address)
+    machine_code = bytes(type_analysis.bytearray_check(machine_code))
 
-    # 兼容 machine_code 为 bytes 类型
-    if isinstance(machine_code, str):
-        try:
-            # 区分是不是机器码序列
-            if type_analysis.is_assembly_or_machine_code(machine_code) == "machine_code":
-                machine_code = bytes.fromhex(machine_code)
-            else:
-                machine_code = bytes(machine_code)
-        except Exception as e:
-            raise TypeError("machine_code 类型错误")
-    elif isinstance(machine_code, bytearray):
-        try:
-            machine_code = bytes(machine_code)
-        except Exception as e:
-            raise TypeError("machine_code 类型错误")
+    # # 兼容 machine_code 为 bytes 类型
+    # if isinstance(machine_code, str):
+    #     try:
+    #         # 区分是不是机器码序列
+    #         if type_analysis.is_assembly_or_machine_code(machine_code) == "machine_code":
+    #             machine_code = bytes.fromhex(machine_code)
+    #         else:
+    #             machine_code = bytes(machine_code)
+    #     except Exception as e:
+    #         raise TypeError("machine_code 类型错误")
+    # elif isinstance(machine_code, bytearray):
+    #     try:
+    #         machine_code = bytes(machine_code)
+    #     except Exception as e:
+    #         raise TypeError("machine_code 类型错误")
 
     # 地址处理
-    if isinstance(address, str):
-        address = int(address, 16) if address.startswith(
-            '0x') else int(address)
+    # if isinstance(address, str):
+    #     address = int(address, 16) if address.startswith(
+    #         '0x') else int(address)
 
     # 统一转换为指针类型(兼容32/64位)
     address_ptr = ctypes.c_void_p(address)

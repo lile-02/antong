@@ -234,6 +234,39 @@ def get_process_id(process_name):
 
 
 @log_decorator("utils.memory")
+def get_module_base_address(process_id, module_name):
+    """
+    获取模块基址
+
+    Args:
+        process_id(int): 进程id
+        module_name(str): 模块名
+
+    Returns:
+        int: 模块基址
+    """
+    try:
+        # 使用pymem.process模块获取进程
+        process = pymem.Pymem(process_id)
+
+        # 枚举模块
+        for module in process.list_modules():
+            if module.name.lower() == module_name.lower():
+                # 记录模块基址
+                base_address = module.lpBaseOfDll
+                LOG.debug(f"找到模块: {module_name}, 基址: {hex(base_address)}")
+                return base_address
+
+        # 未找到模块
+        LOG.error(f"未找到模块: {module_name}")
+        return None
+
+    except Exception as e:
+        LOG.error(f"获取模块基址时发生错误: {str(e)}")
+        raise
+
+
+@log_decorator("utils.memory")
 def get_mem_address(process_id, offset):
     """
     获取内存地址
@@ -498,35 +531,36 @@ def get_near_empty_code_sequence(process_id, address, sequence_len, max_bytes=21
 
 
 @log_decorator("utils.memory")
-def get_process_memory_range(process_name):
+def get_process_memory_range(process_id):
     """
     获取进程的内存使用范围
 
     Args:
-        process_name: 进程名称(如"EnderLiliesSteam-Win64-Shipping.exe")
+        process_id: 进程id
 
     Returns:
-        list[dict]: 包含内存范围信息的字典列表
+        list[dict]: 包含内存范围信息的字典列表，每个字典包含:
+            - BaseAddress: 基地址(十六进制字符串)
+            - EndAddress: 结束地址(十六进制字符串)
+            - RegionSize: 区域大小(格式化字符串)
+            - Type: 类型('Main Module'或'Module')
+            - ModuleName: 模块名称
     """
     try:
-        pid = get_process_id(process_name)
-        if not pid:
-            print(f"未找到进程: {process_name}")
-            return None
-
         pm = pymem.Pymem()
-        pm.open_process_from_id(pid)
+        pm.open_process_from_id(process_id)
 
         memory_info = []
 
-        # 获取进程基地址信息
-        base_address = pm.process_base.lpBaseOfDll
-        memory_info.append({
-            'BaseAddress': hex(base_address),
-            'EndAddress': hex(base_address + pm.process_base.SizeOfImage),
-            'RegionSize': f"{pm.process_base.SizeOfImage:,} bytes",
-            'Type': 'Main Module'
-        })
+        # # 获取进程基地址信息
+        # base_address = pm.process_base.lpBaseOfDll
+        # memory_info.append({
+        #     'BaseAddress': hex(base_address),
+        #     'EndAddress': hex(base_address + pm.process_base.SizeOfImage),
+        #     'RegionSize': f"{pm.process_base.SizeOfImage:,} bytes",
+        #     'Type': 'Main Module',
+        #     'ModuleName': pm.process_base.name
+        # })
 
         # 使用最兼容的方法获取内存信息
         try:
@@ -538,7 +572,7 @@ def get_process_memory_range(process_name):
                     'BaseAddress': hex(module.lpBaseOfDll),
                     'EndAddress': hex(module.lpBaseOfDll + module.SizeOfImage),
                     'RegionSize': f"{module.SizeOfImage:,} bytes",
-                    'Type': 'Module'
+                    'ModuleName': getattr(module, 'szModule', getattr(module, 'name', 'Unknown'))
                 })
         except Exception as e:
             print(f"获取模块信息时出错: {e}")
@@ -587,9 +621,11 @@ def allocate_memory(process_id: int, length: int):
 
 
 @log_decorator("utils.memory")
-def allocate_memory_near(process_id, target_address, size, protection=PAGE_READWRITE):
+def allocate_memory_near(process_id, target_address, size, protection=PAGE_READWRITE) -> None | tuple[int, int]:
     """
     在指定进程的指定地址申请一块内存。
+    返回值是申请到的内存的起始地址和结束地址。
+    但实际上，由于windows的页机制，实际申请到的是4096字节的倍数的内存。
     如果没申请到，返回None
 
     Args:
