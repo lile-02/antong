@@ -14,6 +14,7 @@ try:
     import traceback
     import uvicorn
 except Exception as e:
+    import traceback
     LOG.error(f"Error: {e}", exc_info=True)
     msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
 
@@ -88,7 +89,10 @@ if __name__ == '__main__':
         msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
 
 r""" 调试编译
-pyinstaller --hidden-import=uvicorn --hidden-import=h11 --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --onedir --name at_helper main.py
+pyinstaller --hidden-import=uvicorn --hidden-import=h11 --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --onedir --name at_helper_debug main.py
+
+单个.exe文件
+pyinstaller --hidden-import=uvicorn --hidden-import=h11 --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" -F --name at_helper_debug main.py
 """
 
 r"""分发编译

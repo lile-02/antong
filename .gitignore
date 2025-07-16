@@ -22,3 +22,5 @@ test_2.py
 .pytest_cache
 cache
 /tools/image_recognizer_train/dataset/
+问题集.txt
+.conda
