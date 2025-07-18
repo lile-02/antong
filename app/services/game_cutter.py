@@ -36,7 +36,7 @@ def __most_believe_tag(result: dict[str, float]):
 def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
     def __action_switch(action: Optional[GameCutterAction]):
         # 如果拥有delay字段，则等待delay秒
-        if action == None:
+        if action is None:
             return
 
         action = action.model_dump()

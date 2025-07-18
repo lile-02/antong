@@ -60,7 +60,7 @@ class mode_injection_respond(BaseModel):
     msg: Optional[str] = Field(description="响应信息", default=None)
     id: Optional[str] = Field(description="唯一标识符", default=None)
     state: int = Field(
-        description="注入/还原状态，0:失败;1:成功;-1:异常", default=-1)
+        description="注入/还原状态，0:修改关闭;1:修改打开;-1:异常", default=-1)
 
 
 LOG.debug("game_helper 数据模型导入成功")
