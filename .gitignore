@@ -24,3 +24,6 @@ cache
 /tools/image_recognizer_train/dataset/
 问题集.txt
 .conda
+routines/game_helper/cheat_list
+tools/ce_script_parser/input
+tools/ce_script_parser/output
