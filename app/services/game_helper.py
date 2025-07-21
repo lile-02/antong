@@ -30,10 +30,12 @@ def code_injection(item: mode_injection, respond:    mode_injection_respond, bit
                 if item.module == i["ModuleName"]:
                     target_address = int(i["EndAddress"], 16)  # 申请内存空间的目标地址
                     break
-                else:
-                    respond.code = 400
-                    respond.msg = "ModuleName未找到"
-                    return respond
+                else:  # 这行else 不能删，不然自动格式可能会把for else结构改成if else结构
+                    continue
+            else:
+                respond.code = 400
+                respond.msg = "ModuleName未找到"
+                return respond
 
             # 预留添加跳转回来的代码，以便正确预估注入代码的长度
             item.injection_code.append("jmp 00000000")
