@@ -51,9 +51,10 @@ def queue_append(msg, priority=False):
 
 def send_msg(msg):
     # 快速发送一条消息
+    print(f"send_msg: {msg}")
     __send_msg(f"{msg_head}{msg}")
 
 
 def send_msg_priority(msg):
-    # 快速发送一条高优先级消息
+    print(f"send_msg_priority: {msg}")
     __send_msg_priority(f"{msg_head} <at user_id=\"all\"> 所有人 </at> {msg}")
