@@ -18,6 +18,8 @@ def __item_lower(item: mode_injection):
     for i in range(len(item.injection_code)):
         item.injection_code[i] = item.injection_code[i].lower()
 
+# BUG 如果失败了不应该记录缓存
+
 
 @log_decorator(".services.game_helper")
 def code_injection(item: mode_injection, respond:    mode_injection_respond, bit_64: bool):
@@ -43,9 +45,9 @@ def code_injection(item: mode_injection, respond:    mode_injection_respond, bit
                 item.injection_code))
 
             # 申请内存空间，如果申请失败就往前步进重新申请
-            memory_step = 512 * 1024  # 步长为512kb
+            memory_step = 1024 * 1024  # 步长为1MB
             count = 0  # 尝试次数
-            max_count = 40  # 最大尝试次数
+            max_count = 128  # 最大尝试次数
             while reg[id].get("allocation_address") is None and count < max_count:
                 count += 1
                 target_address += memory_step  # 不断往前步进
@@ -54,6 +56,7 @@ def code_injection(item: mode_injection, respond:    mode_injection_respond, bit
                     target_address,
                     injection_code_len)
             if max_count == count:
+                LOG.error(f"达到最大步长，申请内存空间失败")
                 respond.code = 400
                 respond.msg = "达到最大步长，申请内存空间失败"
                 return respond

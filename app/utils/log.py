@@ -88,8 +88,11 @@ uvicorn_logger.addHandler(UvicornErrorLogger())
 
 del time_now
 
-msg_bot.send_msg(f'''客服丰川祥子很不高兴为您服务。
+LOG.debug(f'''客服丰川祥子很不高兴为您服务。
          日志路径：{LOG_PATH}
+         日志等级：{LOG_LEVEL}
+         
+         程序版本：1.0.1
          ''')
 LOG.debug("日志模块正常导入")
 

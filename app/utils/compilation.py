@@ -51,6 +51,9 @@ def assemble_code(assembly, address, mode=DEFAULT_MODE, arch=DEFAULT_ARCH, Prefi
     except KsError as e:
         LOG.error(f"汇编错误: {e}")
         raise
+    except Exception as e:
+        LOG.error(f"未知错误: {e}")
+        raise
 
     if not Prefix:
         try:

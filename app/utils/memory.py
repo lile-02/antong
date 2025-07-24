@@ -642,6 +642,7 @@ def allocate_memory_near(process_id, target_address, size, protection=PAGE_READW
 
     h_process = kernel32.OpenProcess(PROCESS_ALL_ACCESS, False, process_id)
     if not h_process:
+        LOG.warning(f"分配内存失败: 打开进程失败: {process_id}")
         return None
 
     LOG.debug(f"尝试在{target_address}分配内存")
@@ -654,6 +655,7 @@ def allocate_memory_near(process_id, target_address, size, protection=PAGE_READW
     )
 
     if not address:
+        LOG.debug(f"在{target_address}分配内存失败")
         kernel32.CloseHandle(h_process)
         return None
 

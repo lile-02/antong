@@ -18,6 +18,7 @@ test*.spec
 nuitka-crash-report.xml
 output
 test.py
+test.asm
 test_2.py
 .pytest_cache
 cache
