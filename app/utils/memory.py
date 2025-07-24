@@ -552,16 +552,6 @@ def get_process_memory_range(process_id):
 
         memory_info = []
 
-        # # 获取进程基地址信息
-        # base_address = pm.process_base.lpBaseOfDll
-        # memory_info.append({
-        #     'BaseAddress': hex(base_address),
-        #     'EndAddress': hex(base_address + pm.process_base.SizeOfImage),
-        #     'RegionSize': f"{pm.process_base.SizeOfImage:,} bytes",
-        #     'Type': 'Main Module',
-        #     'ModuleName': pm.process_base.name
-        # })
-
         # 使用最兼容的方法获取内存信息
         try:
             # 获取模块列表

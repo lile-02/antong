@@ -32,7 +32,8 @@ try:
     app.include_router(hello_router, tags=["welcome"])
     app.include_router(routes.game_helper_router)
     app.include_router(routes.game_cutter_router)
-    app.include_router(routes.keep_alive)
+    app.include_router(routes.keep_alive_router)
+    app.include_router(routes.trans_param_router)
 except Exception as e:
     LOG.error(f"Error: {e}", exc_info=True)
     msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")

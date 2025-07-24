@@ -28,27 +28,6 @@ def injection_code(process_id, address, machine_code):
     address = type_analysis.hex_check(address)
     machine_code = bytes(type_analysis.bytearray_check(machine_code))
 
-    # # 兼容 machine_code 为 bytes 类型
-    # if isinstance(machine_code, str):
-    #     try:
-    #         # 区分是不是机器码序列
-    #         if type_analysis.is_assembly_or_machine_code(machine_code) == "machine_code":
-    #             machine_code = bytes.fromhex(machine_code)
-    #         else:
-    #             machine_code = bytes(machine_code)
-    #     except Exception as e:
-    #         raise TypeError("machine_code 类型错误")
-    # elif isinstance(machine_code, bytearray):
-    #     try:
-    #         machine_code = bytes(machine_code)
-    #     except Exception as e:
-    #         raise TypeError("machine_code 类型错误")
-
-    # 地址处理
-    # if isinstance(address, str):
-    #     address = int(address, 16) if address.startswith(
-    #         '0x') else int(address)
-
     # 统一转换为指针类型(兼容32/64位)
     address_ptr = ctypes.c_void_p(address)
     original_address = address  # 保存原始值用于返回
