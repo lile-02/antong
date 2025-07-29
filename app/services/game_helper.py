@@ -127,6 +127,7 @@ def code_injection(item: mode_injection, respond:    mode_injection_respond, bit
         compilation.DEFAULT_MODE = "32"
 
     # 注册id
+    # FIXME 这里的判断可能有问题。因为发现传入了其他的process_name，还会沿用上一个process_name的记录
     id = f"{item.process_name}_{item.id}"
     # 原先id不用md5，为了防止重名，所以添加前缀
     # respond.id = id
