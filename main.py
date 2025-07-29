@@ -3,6 +3,7 @@ try:
     from fastapi import FastAPI
 
     import fastapi_cdn_host
+    import signal
 
     from app.hello import router as hello_router
 
@@ -43,6 +44,42 @@ except Exception as e:
 def root():
     return {"message": "Hello World"}
 
+
+def handle_exception(exc_type, exc_value, exc_traceback):
+    with open('app.log', 'a') as f:
+        f.write(f"未捕获的异常:\n")
+        traceback.print_exception(exc_type, exc_value, exc_traceback, file=f)
+    sys.__excepthook__(exc_type, exc_value, exc_traceback)
+    sys.exit(1)
+
+
+def handle_signal(signum, frame):
+    # 构建信号分类信息
+    msg = ""
+    match signum:
+        case 2:
+            msg = "signum = 2。可能是SIGINT（Ctrl-C）"
+        case 15:
+            msg = "signum = 15。可能是SIGTERM（kill）"
+        case 21:
+            msg = "signum = 21。可能是SIGPIPE（管道破裂）"
+        case 22:
+            msg = "signum = 22。可能是SIGILL（无效指令）"
+        case 31:
+            msg = "signum = 31。可能是SIGSYS（无效系统调用）"
+        case _:
+            msg = f"signum = {signum}。未知信号"
+
+    LOG.fatal(f'程序被信号终止: {msg}')
+    exit(0)
+
+
+sys.excepthook = handle_exception
+
+# 注册常见终止信号
+signals = [signal.SIGTERM, signal.SIGINT, signal.SIGABRT, signal.SIGBREAK]
+for sig in signals:
+    signal.signal(sig, handle_signal)
 
 if __name__ == '__main__':
     LOG.debug("主程序启动")

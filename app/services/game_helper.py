@@ -8,8 +8,6 @@ import app.utils.compilation as compilation
 
 from app.config import *
 
-from pymem import exception
-
 LOG.debug("game_helper 服务导入初始化")
 
 
@@ -147,7 +145,8 @@ def code_injection(item: mode_injection, respond:    mode_injection_respond, bit
         try:
             reg[id]["process_id"] = memory.get_process_id(
                 item.process_name)
-        except exception.ProcessError as e:
+        except Exception as e:
+            LOG.error(f"游戏进程未找到: {e}")
             respond.code = 500
             respond.msg = "游戏进程未找到"
             return respond
