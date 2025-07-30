@@ -1,6 +1,8 @@
 
 DEBUG = True
 
+TRANS_PARAM: dict = {}  # 收到的透传参数
+
 MSG_BOT_WEBHOOK_LOW_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e7165c4e-35d2-4e6c-a630-1f37c4403610'
 MSG_BOT_WEBHOOK_HIGH_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e42438bf-85c5-4b1d-a3e5-2ccdcb318d3e'
 

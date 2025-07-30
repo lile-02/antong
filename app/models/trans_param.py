@@ -1,11 +1,29 @@
 from typing import Optional, Union
 from pydantic import BaseModel, Field
+from sympy import O
+
+
+class TransParamRequest(BaseModel):
+    data: dict = Field(
+        description="不含嵌套结构的透传参数字典。")
 
 
 class TransParamResponse(BaseModel):
-    code: int = Field(description="响应码", default=520)
-    msg: str | None = Field(description="响应信息", default=None)
+    code: int = Field(
+        description="响应码",
+        default=520)
+    msg: Optional[str] = Field(
+        description="响应信息",
+        default=None)
 
 
 class TransParam(BaseModel):
-    data: dict = Field(description="不含嵌套结构的透传参数字典。")
+    token: str = Field(
+        description="用户token",
+    )
+    gamehelper_config: Optional[dict] = Field(
+        description="游戏助手配置信息",
+        default=None)
+    gamecutter_config: Optional[dict] = Field(
+        description="游戏切片配置信息",
+        default=None)
