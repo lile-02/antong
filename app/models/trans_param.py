@@ -1,6 +1,5 @@
 from typing import Optional, Union
 from pydantic import BaseModel, Field
-from sympy import O
 
 
 class TransParamRequest(BaseModel):

@@ -1,6 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app.models.game_helper import *
+from app.models.trans_param import TransParam
 from app.config import *
 
 from app.utils.log import LOG, log_decorator
@@ -14,37 +15,96 @@ LOG.debug("game_helper 路由初始化")
 router = APIRouter(prefix="/game_helper", tags=["game_helper"])
 
 
-@log_decorator("routes.game_helper")
-@router.post("/memory_changes", response_model=mode_memory_change_respond)
-def memory_change(item: mode_memory_change):
-    respond = mode_memory_change_respond(
-        code=422, id=item.id, message="Invalid input")
+@log_decorator(__name__)
+@router.post("/injection", response_model=GamehelperRespond)
+def code_injection(request: GamehelperRequest):
+    """
+    接收游戏修改请求，并根据配置分发到相应的服务。
+    """
+    respond = GamehelperRespond(
+        code=500, id=request.id, msg="Internal Server Error", state=-1)
 
-    respond.code = 200
-    respond.message = "success"
-    return respond
+    try:
+        # --- 配置查找阶段 ---
+        if TRANS_PARAM.get(request.token) is None:
+            raise HTTPException(
+                status_code=404, detail=f"Token '{request.token}' not found.")
 
+        trans: TransParam = TRANS_PARAM[request.token]
+        if trans.gamehelper_config is None:
+            raise HTTPException(
+                status_code=404, detail=f"No gamehelper_config found for token '{request.token}'.")
+        gamehelper_config: dict = trans.gamehelper_config
 
-# BUG 程序必须和游戏进程同时启动/同时关闭，否则就会导致逻辑混乱。
-# BUG 没做内存回收，反复开关（几百次）会导致内存溢出
-@log_decorator("routes.game_helper")
-@router.post("/injection", response_model=mode_injection_respond)
-def code_injection(item: mode_injection):
-    respond = mode_injection_respond(code=422, id=None, msg="Invalid")
+        modifier_config: dict = gamehelper_config.get(
+            "modifications").get(request.id)
+        if not modifier_config:
+            raise HTTPException(
+                status_code=404, detail=f"ID {request.id} not found for the given token: {request.token}.")
 
-    if item.bit == "32":
-        game_helper.code_injection(item, respond, "32")
-    elif item.bit == "64":
-        game_helper.code_injection(item, respond, "64")
-    else:
-        LOG.warning(f"无效位数：{item}")
-        respond.code = 500
-        respond.msg = "Invalid bit"
+        # --- 使用 Pydantic 解析和验证 modifier ---
+        # Pydantic 会根据 "mode" 字段自动选择 ModeInjection 或 ModeMemoryOperation
+        # 如果字段缺失或类型错误，会自动抛出验证异常，被外层 try-except 捕获
+        if modifier_config.get("mode") is None:
+            LOG.warning(f"{request.id} 缺少 mode 字段，将使用默认值 1")
+            modifier_config["mode"] = 1  # INFO 这是为了兼容旧版的配置，不可以删除
 
-    if respond.code != 200:
-        LOG.warning(f"注入失败：{item},{respond.msg}")
+        modifier_obj: ModeInjection | ModeMemoryOperation
+        if modifier_config["mode"] == 1:
+            modifier_obj = ModeInjection.model_validate(modifier_config)
+        elif modifier_config["mode"] == 2:
+            modifier_obj = ModeMemoryOperation.model_validate(modifier_config)
+        else:
+            raise HTTPException(
+                status_code=422, detail=f"Invalid mode: {modifier_config.get('mode')}")
 
-    LOG.debug(respond.model_dump_json())
+        # 覆盖回去，不然reg字段存不下来
+        gamehelper_config["modifications"][request.id] = modifier_obj
+        # --- 业务逻辑分发阶段 ---
+        LOG.debug(
+            f"id调度请求: {request.id} . 模式: {modifier_config['mode']}")
+
+        if isinstance(modifier_obj, ModeInjection):
+            if gamehelper_config["bit"] == "64":
+                bit_64 = True
+            elif gamehelper_config["bit"] == "32":
+                bit_64 = False
+            else:
+                raise HTTPException(
+                    status_code=422, detail=f"Invalid bit: {gamehelper_config['bit']}")
+
+            game_helper.code_injection(
+                request.process_id, modifier_obj, respond, bit_64)
+
+        elif isinstance(modifier_obj, ModeMemoryOperation):
+            # result = game_helper.memory_operation(
+            #     modifier_obj)
+            pass
+
+        # if respond.code == 200:
+        #     LOG.info(f"Request for id '{request.id}' processed successfully.")
+
+    # Pydantic 验证失败会触发这个
+    except ValueError as e:
+        LOG.warning(f"Validation failed for request {request.id} : {e}")
+        # FastAPI 会自动处理 Pydantic 的 ValidationError，通常无需手动捕获
+        # 这里只为记录日志，然后重新抛出为 HTTP 异常
+        raise HTTPException(status_code=422, detail=str(e))
+
+    # 捕获我们自己抛出的 HTTP 异常（如 404 Not Found）
+    except HTTPException as e:
+        LOG.error(f"HTTPException occurred: {e}")
+        # 直接向上抛出，让 FastAPI 处理
+        raise e
+
+    # 捕获所有其他意外错误
+    except Exception as e:
+        LOG.error(
+            f"An unexpected error occurred while processing id '{request.id}': {e}", exc_info=True)
+        # 返回一个通用的服务器错误响应
+        raise HTTPException(
+            status_code=500, detail="An internal server error occurred.")
+
     return respond
 
 
