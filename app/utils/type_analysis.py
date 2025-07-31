@@ -17,7 +17,7 @@ def is_assembly_or_machine_code(code):
              "machine_code" - 机器码
              "unknown" - 无法确定类型
     '''
-    if isinstance(code, (bytes, bytearray)):
+    if isinstance(code, (bytes, bytearray, int)):
         return "machine_code"
 
     if not isinstance(code, str):

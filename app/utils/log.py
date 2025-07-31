@@ -68,7 +68,7 @@ time_now = time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
 if getattr(sys, 'frozen', False):
     log_dir = os.path.dirname(sys.executable)
 else:
-    log_dir = Path(__file__).parent.parent
+    log_dir = Path(__file__).parent.parent.parent
 
 log_dir = os.path.join(log_dir, "log")
 os.makedirs(log_dir, exist_ok=True)
@@ -83,16 +83,16 @@ logging.basicConfig(filename=LOG_PATH,
 LOG = Log()
 
 # 捕获uvicorn日志记录器
-uvicorn_logger = logging.getLogger("uvicorn.error")
-uvicorn_logger.addHandler(UvicornErrorLogger())
+UVICORN_LOGGER = logging.getLogger("uvicorn.error")
+UVICORN_LOGGER.addHandler(UvicornErrorLogger())
 
-del time_now
+del time_now, log_dir
 
 LOG.debug(f'''客服丰川祥子很不高兴为您服务。
          日志路径：{LOG_PATH}
          日志等级：{LOG_LEVEL}
          
-         程序版本：1.0.1
+         程序版本：1.0.2
          ''')
 LOG.debug("日志模块正常导入")
 

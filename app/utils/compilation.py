@@ -133,8 +133,8 @@ def merge_machine_code(code_list, address=0x1000):
                 raise
         else:  # 如果是机器码就直接加进去
             # 如果是bytearray格式，则转为bytes格式
-            if isinstance(code, bytearray):
-                code = bytes(code)
+            if isinstance(code, (bytearray, int)):
+                code = bytes([code]) if isinstance(code, int) else bytes(code)
                 hex_code = "".join([hex(i)[2:].zfill(2) for i in code])
             else:
                 hex_code = code

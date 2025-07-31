@@ -18,6 +18,7 @@ except Exception as e:
     import traceback
     LOG.error(f"Error: {e}", exc_info=True)
     msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
+    exit(1)
 
 
 def global_exception_handler(exctype, value, traceback):
@@ -53,7 +54,7 @@ def handle_exception(exc_type, exc_value, exc_traceback):
     sys.exit(1)
 
 
-def handle_signal(signum, frame):
+def handle_signal(signum):
     # 构建信号分类信息
     msg = ""
     match signum:
@@ -127,12 +128,12 @@ if __name__ == '__main__':
         msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
 
 r""" 调试编译
-pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --collect-all numpy --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --onedir --name at_helper_debug main.py
+pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --onedir --name at_helper_debug main.py
 
 单个.exe文件
-pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --collect-all numpy --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" -F --name at_helper_debug main.py
+pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" -F --name at_helper_debug main.py
 """
 
 r"""分发编译
-pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --collect-all numpy --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --noconsole --onedir --name at_helper main.py
+pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --noconsole --onedir --name at_helper main.py
 """
