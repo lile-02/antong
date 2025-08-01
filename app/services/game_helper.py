@@ -165,7 +165,14 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
 
     # 处理注入点，记录在注册id里
     # 如果不存在address的记录，则尝试寻找 # PERF 可以把后面扫描全部模块的操作放在此之前，这里就不用扫了。
-    if reg.get("injection_point") is None:
+
+    # 获取进程的内存范围，计入注册表
+    if reg.get("process_memory_range") is None:
+        reg["process_memory_range"] = memory.get_process_memory_range(
+            process_id)
+    process_memory_range = reg["process_memory_range"]
+
+    if reg.get("injection_point") is None:  # PERF 通过上面已经扫的地址计算偏移
         reg["injection_point"] = memory.get_module_base_address(
             process_id, modifier.module) + int(modifier.offset, 16)
     injection_point = reg["injection_point"]
@@ -189,28 +196,35 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
                 f"aob_code验证失败，注入点: {injection_point}, aob_code: {modifier.aob_code}, check_code: {check_code}")
             LOG.warning(f"尝试自动修复")
             try:
+                is_fixed = True
                 if reg.get("status") is None:
                     # 这可能是游戏被注入过，然后程序崩溃被重新拉起来了，导致注册表记录丢失。
                     # 直接还原注入点
+                    fix_msg = "尝试还原注入点修复"
                     __mode_restore(False)
-                if reg.get("status") == 0:
+                elif reg.get("status") == 0:
                     # 1.可能游戏上一次还原中有异常，但是返回还是正确了 -> 代码方面存在逻辑漏洞
                     raise Exception(f"注册表中存在修改/还原记录，但AOB匹配不上，上一次还原可能有异常。")
+
+                # 再次检查aob_code是否正确
+                check_code = memory.get_memory_bytes(
+                    process_id, injection_point, aob_code_len)
+                if check_code != modifier.aob_code:
+                    raise Exception(f"尝试修复方式 {fix_msg} 后，aob_code验证失败")
 
             except Exception as e:
                 LOG.error(f"aob校验失败，自动修复失败: {e}")
                 respond.code = 400
                 respond.msg = "aob_code验证失败,并且修复的尝试失败了。"
                 return respond
+        else:
+            is_fixed = False
 
-    # 获取进程的内存范围，计入注册表
-    if reg.get("process_memory_range") is None:
-        reg["process_memory_range"] = memory.get_process_memory_range(
-            process_id)
-    process_memory_range = reg["process_memory_range"]
-
-    if reg.get("status") is None:
+    if reg.get("status") is None and not is_fixed:
         reg["status"] = 0  # 0是当前的状态为“还原”
+    elif is_fixed:
+        reg["status"] = 1  # 1是当前的状态为“注入”
+
     if reg["status"] == 0:
         # 进入注入模式
         __mode_injection()

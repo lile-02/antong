@@ -1,5 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
+import app.utils.memory as memory
+
 from app.models.game_helper import *
 from app.models.trans_param import TransParam
 from app.config import *
@@ -27,17 +29,31 @@ def code_injection(request: GamehelperRequest):
     try:
         # --- 配置查找阶段 ---
         if TRANS_PARAM.get(request.token) is None:
-            raise HTTPException(
-                status_code=404, detail=f"Token '{request.token}' not found.")
-
-        trans: TransParam = TRANS_PARAM[request.token]
-        if trans.gamehelper_config is None:
-            raise HTTPException(
-                status_code=404, detail=f"No gamehelper_config found for token '{request.token}'.")
-        gamehelper_config: dict = trans.gamehelper_config
-
-        modifier_config: dict = gamehelper_config.get(
-            "modifications").get(request.id)
+            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+            is_compat = True
+            if request.token == 'default':
+                LOG.warning(f"兼容旧配置模式")
+                request.process_id = memory.get_process_id(
+                    request.process_name)
+                modifier_config = ModeInjection.model_validate(
+                    request.model_dump())
+            else:
+                # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+                raise HTTPException(
+                    status_code=404, detail=f"Token '{request.token}' not found.")
+            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+        if not is_compat:
+            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+            trans: TransParam = TRANS_PARAM[request.token]
+            if trans.gamehelper_config is None:
+                raise HTTPException(
+                    status_code=404, detail=f"No gamehelper_config found for token '{request.token}'.")
+            gamehelper_config: dict = trans.gamehelper_config
+        # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+        if not is_compat:
+            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+            modifier_config: dict = gamehelper_config.get(
+                "modifications").get(request.id)
         if not modifier_config:
             raise HTTPException(
                 status_code=404, detail=f"ID {request.id} not found for the given token: {request.token}.")
@@ -59,19 +75,29 @@ def code_injection(request: GamehelperRequest):
                 status_code=422, detail=f"Invalid mode: {modifier_config.get('mode')}")
 
         # 覆盖回去，不然reg字段存不下来
-        gamehelper_config["modifications"][request.id] = modifier_obj
+            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+        if not is_compat:
+            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+            gamehelper_config["modifications"][request.id] = modifier_obj
         # --- 业务逻辑分发阶段 ---
-        LOG.debug(
-            f"id调度请求: {request.id} . 模式: {modifier_config['mode']}")
+            LOG.debug(
+                f"id调度请求: {request.id} . 模式: {modifier_config['mode']}")
 
         if isinstance(modifier_obj, ModeInjection):
-            if gamehelper_config["bit"] == "64":
-                bit_64 = True
-            elif gamehelper_config["bit"] == "32":
-                bit_64 = False
+            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+            if not is_compat:
+                # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+                if gamehelper_config["bit"] == "64":
+                    bit_64 = True
+                elif gamehelper_config["bit"] == "32":
+                    bit_64 = False
+                else:
+                    raise HTTPException(
+                        status_code=422, detail=f"Invalid bit: {gamehelper_config['bit']}")
+                    # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
             else:
-                raise HTTPException(
-                    status_code=422, detail=f"Invalid bit: {gamehelper_config['bit']}")
+                bit_64 = True if request.bit == "64" else False
+                # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
 
             game_helper.code_injection(
                 request.process_id, modifier_obj, respond, bit_64)

@@ -7,28 +7,95 @@ LOG.debug("game_helper 数据模型导入")
 
 
 class GamehelperRequest(BaseModel):  # 基础路由
-    token: str | None = Field(
-        description="用户token")
+    token: str = Field(
+        description="用户token，设置默认default是为了兼容一些情况",
+        default="default")
     id: str = Field(
         description="修改项外部关联ID：（实际使用md5，这里简化）（组内）唯一标识符",
         example="lock_sun_999")
-    # process_name: str = Field(
-    #     description="进程名：同一个进程会被认为是同一组",
-    #     example="PlantsVsZombies.exe")
-    process_id: Union[int, str] = Field(
+
+    process_id: int = Field(
         description="进程ID",
-        examples="1234")
+        examples="1234",
+        default=0)
 
     # # 不实际使用，实则写在后台配置文件。
-    # bit: str = Field(
-    #     description="进程位数",
-    #     example="64",
-    #     default="64")
 
-    # mode: int = Field(
-    #     description="模式：1:注入/还原模式; 2:内存操作模式",
-    #     example=1,
-    #     default=1)
+    # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+
+    bit: str = Field(
+        description="进程位数",
+        example="64",
+        default="64")
+
+    mode: int = Field(
+        description="模式：1:注入/还原模式; 2:内存操作模式",
+        example=1,
+        default=1)
+
+    process_name: str = Field(
+        description="进程名：同一个进程会被认为是同一组",
+        example="PlantsVsZombies.exe",
+        default=None)
+
+    module: str = Field(
+        description="注入点所在的模块名",
+        example="PlantsVsZombies.exe",
+        default=None)
+    offset: str = Field(
+        description="模块内部偏移",
+        example="0x1000",
+        default=None)
+    aob_code: str = Field(
+        description="注入点特征码。不做搜索功能，仅用于验证注入点是否正确。",
+        example="8B 81 FC 00 00 00 C3",
+        default=None)
+    injection_code: list[str] = Field(
+        description="注入的汇编码或机器码，一条指令为一个元素。机器码同样是一条指令一个元素", example=[
+            "mov dword ptr [edi + 0x5560], 1000",
+            "nop",
+            "nop",
+            "nop",
+            "↓机器码表达",
+            "c78760550000e8030000",
+            "90",
+            "90",
+            "90"],
+        default=None)
+    restore_code: list[str] = Field(
+        description="还原的汇编码或机器码，一条指令为一个元素,同injection_code",
+        default=None)
+
+    base_address: str = Field(
+        description="内存操作的基地址",
+        example="0x12345678",
+        default=None)
+    offset_array: list[str] = Field(
+        description="内存操作的偏移队列",
+        example=["0x10", "0x25"],
+        default=None)
+    locked: bool = Field(
+        description="内存修改后是否锁定这个值",
+        examples=False,
+        default=None)
+    new_value: Any = Field(
+        description="内存操作的值",
+        example="1000",
+        default=None)
+    new_type: str = Field(
+        description="内存操作的类型，常用：int/str/float/byte",
+        example="int",
+        default=None)
+    arithmetic_operation: Optional[str] = Field(
+        description="内存操作的算术运算符，常用：add/sub/mul/div。当这个值不为None时，memory_value必须为数字，并且作为加(减/乘/除)数(后面那一个)",
+        example="add",
+        default=None)
+    arithmetic_reverse: bool = Field(
+        description="是否反向运算。为True时, memory_value作为被加(减/乘/除)数(前面那一个)。",
+        examples=False,
+        default=None)
+
+    # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
 
 
 class ModeInjection(BaseModel):
@@ -83,7 +150,7 @@ class ModeMemoryOperation(BaseModel):
     base_address: str = Field(
         description="内存操作的基地址",
         example="0x12345678")
-    offset: list[str] = Field(
+    offset_array: list[str] = Field(
         description="内存操作的偏移队列",
         example=["0x10", "0x25"])
     locked: bool = Field(
