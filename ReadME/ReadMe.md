@@ -18,34 +18,31 @@ X.（注入完成）
     "process_name":"str",     # 进程名 # 这个进程应该和游戏配置里的监听进程联动 # 不能锁死，因为有些游戏监听进程和实际进程不一致
     "version": "str",         # 版本号 # 用 进程+版本 就能代表一个 组 # 这个版本号应该和游戏配置里联动
     "bit":"str",              # 32/64 进程位数 # 在后台这边应该显示为类似bool的结构
-    "modifications": [{ # 基于代码注入的修改项（实现复杂功能，例如无限跳、十倍经验等）
-        "id": "mod_"+"str",            # （单个游戏中的）唯一标识符
-        "address": "str",              # 16进制地址/字节数组bytearray 需要支持两种格式
-        "injection_code": ["str",...], # 注入的汇编码，一条指令为一个元素
-        "restore_code": ["str",...]    # （可选）还原码
+    "modifications": { # 基于代码注入的修改项（实现复杂功能，例如无限跳、十倍经验等）
+        "mod_"+"str":{,#这个key是修改项（单个游戏中的）中唯一标识符
+            "name": str, # 前端显示名称
+            "desc": str,  # 前端显示描述
+            "allow": bool, # 修改是否有效
+            "override_mode": bool, # 覆盖模式
+            "address": "str",              # 16进制地址/字节数组bytearray 需要支持两种格式
+            "injection_code": ["str",...], # 注入的汇编码，一条指令为一个元素
+            "restore_code": ["str",...],    # （可选）还原码
+            "aob_code":"str",               # （可选）aob特征码，用于定位注入位置，如果游戏版本更新了，用这个特征码可以定位到新的注入点。
+        },
+        ...
     },
-    ...
-    ],
-    "memory_changes": [{ # 基于内存修改的修改项（直接修改数值）
-        "id": "mem_"+"str",         # （单个游戏中的）唯一标识符
-        "offset": ["str",...],      # 十六进制列表
-        "new_value": str/int/float  # 新的值
-    },
-    ...
-    ],
+    "memory_changes": { # 基于内存修改的修改项（直接修改数值）
+        "mem_"+"str":{  #这个key是修改项（单个游戏中的）中唯一标识符
+            "offset": ["str",...],      # 十六进制列表
+            "new_value": str/int/float,  # 新的值
+        },
+        ...
+    }
 }
 
 ```
 
 并且，除增删改查外，还需要实现modifications和memory_changes的复制（同组/不同组）。
-
-**为了方便前端，modifications 和 memory_changes 中的每个元素可增加以下字段**
-```json
-{
-    "modification_name": "str",        # 修改名
-    "modification_description": "str", # 修改描述
-}
-```
 
 
 # 服务层（Agent/Server）

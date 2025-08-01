@@ -2,7 +2,9 @@
 import pymem
 import ctypes
 
+from typing_extensions import deprecated
 from ctypes import wintypes
+from typing import Union
 
 from app.utils.log import LOG, log_decorator
 import app.utils.compilation as compilation
@@ -322,6 +324,68 @@ def get_address_by_aob(process_id, aob):
     return address
 
 
+@log_decorator(__name__)
+def get_memory_value(process_id: int, address: Union[str, int], type: str, length: int = 1, encoding: str = "utf-8", ctype: str = None, pm: pymem.Pymem = None) -> any:
+    """
+    读取内存数据
+
+    Args:
+        process_id (int): 目标进程ID
+        address (Union[str, int]): 内存起始地址
+        type: 要读取的数据类型(int/float/double/str/bytes)
+        length (int): type = Union[bytes, string] 时 读取的字节长度，默认为1
+        encoding (str): type = string 时 字符串编码，默认为utf-8
+        ctype (str): type = ctype 时 自定义类型，如果不为None，则使用ctypes读取数据
+        pm (pymem.Pymem): 已打开的Pymem对象，如果为None，则自动打开
+
+    Returns:
+        any: 读取到的值
+    """
+    address = type_analysis.hex_check(address)
+
+    try:
+        if pm is None:
+            pm = pymem.Pymem(process_id)
+        match type:
+            case "bool":
+                value = pm.read_bool(address)
+            case "bytes":
+                value = pm.read_bytes(address, length)
+            case "char":
+                value = pm.read_char(address)
+            case "ctype":
+                value = pm.read_ctype(address, ctype)
+            case "double":
+                value = pm.read_double(address)
+            case "float":
+                value = pm.read_float(address)
+            case "int":
+                value = pm.read_int(address)
+            case "long":
+                value = pm.read_long(address)
+            case "longlong":
+                value = pm.read_longlong(address)
+            case "short":
+                value = pm.read_short(address)
+            case "string":
+                value = pm.read_string(address, length, encoding)
+            case "uchar":
+                value = pm.read_uchar(address)
+            case "uint":
+                value = pm.read_uint(address)
+            case "ulonglong":
+                value = pm.read_ulonglong(address)
+            case "ushort":
+                value = pm.read_ushort(address)
+            case _:
+                raise ValueError(f"不支持的类型 {type}")
+    except Exception as e:
+        error_msg = f"读取内存数据失败: {str(e)}"
+        LOG.error(error_msg)
+        raise MemoryError(error_msg)
+
+
+@deprecated("get_memory_bytes 已弃用，请使用 get_memory_value")
 @log_decorator("utils.memory")
 def get_memory_bytes(process_id, address, length=1):
     """
@@ -331,12 +395,12 @@ def get_memory_bytes(process_id, address, length=1):
         process_id (int): 目标进程ID
         address (int): 要读取的内存地址
         length (int): 要读取的字节长度，默认为1
-        aob (str): 如果 aob 不为 None ，则使用 aob 搜索
 
     Returns:
         bytearray: 读取到的原始字节数组(可变)
 
     """
+    LOG.warning("get_memory_bytes 已弃用，请使用 get_memory_value")
     # 参数验证
     address = type_analysis.hex_check(address)
 
@@ -650,6 +714,41 @@ def allocate_memory_near(process_id, target_address, size, protection=PAGE_READW
         return None
 
     return (address, address + size)
+
+
+@log_decorator(__name__)
+def write_memory_value(process_id: int, address: Union[str, int], value: Union[int, float, bytes], pm: pymem.Pymem = None) -> bool:
+    """
+    修改内存数据
+
+    Args:
+        process_id (int): 目标进程ID
+        base_address (Union[str, int]): 内存起始地址
+        value: 要写入的值
+        pm (pymem.Pymem, optional): 已连接的Pymem对象. Defaults to None.
+    Returns:
+        bool: 是否修改成功
+    """
+    # 参数验证
+    base_address = type_analysis.hex_check(base_address)
+
+    try:
+        if pm is None:
+            pm = pymem.Pymem(process_id)
+        # 区分不同类型的数据
+        if isinstance(value, int):
+            pm.write_int(address, value)
+        elif isinstance(value, float):
+            pm.write_float(address, value)
+        elif isinstance(value, bytes):
+            pm.write_bytes(address, value)
+        else:
+            raise ValueError("不支持的类型")
+        return True
+    except Exception as e:
+        error_msg = f"修改内存数据失败: {str(e)}"
+        LOG.error(error_msg)
+        return False
 
 
 LOG.debug("内存操作模块正常导入")
