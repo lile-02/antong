@@ -18,7 +18,7 @@ class TransParamResponse(BaseModel):
 
 class TransParam(BaseModel):
     token: str = Field(
-        description="用户token",
+        description="用户token"
     )
     gamehelper_config: Optional[dict] = Field(
         description="游戏助手配置信息",

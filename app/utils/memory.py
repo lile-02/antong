@@ -236,7 +236,7 @@ def get_process_id(process_name):
 
 
 @log_decorator("utils.memory")
-def get_module_base_address(process_id, module_name):
+def get_module_base_address(process_id, module_name, pm: pymem.Pymem = None):
     """
     获取模块基址
 
@@ -248,11 +248,11 @@ def get_module_base_address(process_id, module_name):
         int: 模块基址
     """
     try:
-        # 使用pymem.process模块获取进程
-        process = pymem.Pymem(process_id)
+        if pm is None:
+            pm = pymem.Pymem(process_id)
 
         # 枚举模块
-        for module in process.list_modules():
+        for module in pm.list_modules():
             if module.name.lower() == module_name.lower():
                 # 记录模块基址
                 base_address = module.lpBaseOfDll

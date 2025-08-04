@@ -8,6 +8,8 @@ import app.utils.compilation as compilation
 
 from app.config import *
 
+import pymem
+
 LOG.debug("game_helper 服务导入初始化")
 
 
@@ -18,6 +20,23 @@ def __item_lower(item: ModeInjection):
             item.injection_code[i] = item.injection_code[i].lower()
         except:
             pass
+
+
+@log_decorator(__name__)
+def __get_or_set_process_memory_range(process_id: int, reg: dict) -> list:
+    """获取或设置进程内存范围
+
+    Args:
+        process_id (int): 进程ID
+        reg (dict): 注册表字典
+
+    Returns:
+        list: 进程内存范围列表
+    """
+    if reg.get("process_memory_range") is None:
+        reg["process_memory_range"] = memory.get_process_memory_range(
+            process_id)
+    return reg["process_memory_range"]
 
 # BUG 如果失败了不应该记录缓存
 
@@ -146,31 +165,16 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
 
     # 预处理
     # 全小写
-    __item_lower(modifier)
+    # __item_lower(modifier)
 
     # 取回注册信息
     reg = modifier.reg
 
-    # # 取得进程id
-    # if reg.get("process_id") is None:
-    #     try:
-    #         reg["process_id"] = memory.get_process_id(
-    #             modifier.process_name)  # BUG 不存在此字段
-    #     except Exception as e:
-    #         LOG.error(f"游戏进程未找到: {e}")
-    #         respond.code = 500
-    #         respond.msg = "游戏进程未找到"
-    #         return respond
-    # process_id = reg["process_id"]
-
     # 处理注入点，记录在注册id里
-    # 如果不存在address的记录，则尝试寻找 # PERF 可以把后面扫描全部模块的操作放在此之前，这里就不用扫了。
+    # 如果不存在address的记录，则尝试寻找
 
     # 获取进程的内存范围，计入注册表
-    if reg.get("process_memory_range") is None:
-        reg["process_memory_range"] = memory.get_process_memory_range(
-            process_id)
-    process_memory_range = reg["process_memory_range"]
+    process_memory_range = __get_or_set_process_memory_range(process_id, reg)
 
     if reg.get("injection_point") is None:  # PERF 通过上面已经扫的地址计算偏移
         reg["injection_point"] = memory.get_module_base_address(
@@ -183,6 +187,8 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
     # - 现在是还原状态
     check_need_aob_code = reg.get(
         "status") is None or reg.get("status") == 0
+
+    is_fixed = False
     if modifier.aob_code != None and check_need_aob_code:
         modifier.aob_code = type_analysis.bytearray_check(modifier.aob_code)
         # 获取aob_code 的长度
@@ -217,8 +223,6 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
                 respond.code = 400
                 respond.msg = "aob_code验证失败,并且修复的尝试失败了。"
                 return respond
-        else:
-            is_fixed = False
 
     if reg.get("status") is None and not is_fixed:
         reg["status"] = 0  # 0是当前的状态为“还原”

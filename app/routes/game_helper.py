@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from sympy import E
 
 import app.utils.memory as memory
 
@@ -26,32 +27,42 @@ def code_injection(request: GamehelperRequest):
     respond = GamehelperRespond(
         code=500, id=request.id, msg="Internal Server Error", state=-1)
 
+    is_compat = False
+
     try:
         # --- 配置查找阶段 ---
         if TRANS_PARAM.get(request.token) is None:
+
             # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
             is_compat = True
-            if request.token == 'default':
+            # # if request.token == 'default':
+            try:
                 LOG.warning(f"兼容旧配置模式")
-                request.process_id = memory.get_process_id(
-                    request.process_name)
+                if request.process_id == 0:
+                    request.process_id = memory.get_process_id(
+                        request.process_name)
                 modifier_config = ModeInjection.model_validate(
                     request.model_dump())
-            else:
+            except Exception as e:
                 # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+
                 raise HTTPException(
                     status_code=404, detail=f"Token '{request.token}' not found.")
+
             # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
         if not is_compat:
             # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+
             trans: TransParam = TRANS_PARAM[request.token]
             if trans.gamehelper_config is None:
                 raise HTTPException(
                     status_code=404, detail=f"No gamehelper_config found for token '{request.token}'.")
             gamehelper_config: dict = trans.gamehelper_config
+
         # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
         if not is_compat:
             # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+
             modifier_config: dict = gamehelper_config.get(
                 "modifications").get(request.id)
         if not modifier_config:
@@ -75,9 +86,11 @@ def code_injection(request: GamehelperRequest):
                 status_code=422, detail=f"Invalid mode: {modifier_config.get('mode')}")
 
         # 覆盖回去，不然reg字段存不下来
+
             # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
         if not is_compat:
             # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+
             gamehelper_config["modifications"][request.id] = modifier_obj
         # --- 业务逻辑分发阶段 ---
             LOG.debug(
