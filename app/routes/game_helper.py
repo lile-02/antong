@@ -32,7 +32,11 @@ def code_injection(request: GamehelperRequest):
     try:
         # --- 配置查找阶段 ---
         if TRANS_PARAM.get(request.token) is None:
-
+            """ 
+            # FIXME
+            如果没找到token，除了抛出异常外，还应该尝试从整个配置中查找这个修改项。
+            因为有一种可能，这次游戏收到了透传，但是token发错了，导致不匹配。
+            """
             # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
             is_compat = True
             # # if request.token == 'default':

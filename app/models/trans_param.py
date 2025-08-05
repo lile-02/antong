@@ -1,5 +1,5 @@
 from typing import Optional, Union
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, Json
 
 
 class TransParamRequest(BaseModel):
@@ -17,12 +17,12 @@ class TransParamResponse(BaseModel):
 
 
 class TransParam(BaseModel):
-    token: str = Field(
-        description="用户token"
-    )
-    gamehelper_config: Optional[dict] = Field(
+    token: str = Field(description="用户token")
+    gamehelper_config: Optional[Json[dict]] = Field(
         description="游戏助手配置信息",
-        default=None)
-    gamecutter_config: Optional[dict] = Field(
+        default=None
+    )
+    gamecutter_config: Optional[Json[dict]] = Field(
         description="游戏切片配置信息",
-        default=None)
+        default=None
+    )

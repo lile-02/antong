@@ -5,6 +5,7 @@ try:
     import fastapi_cdn_host
     import signal
 
+    from app.utils.debug_handlers import register_global_handlers
     from app.hello import router as hello_router
 
     import app.utils.msg_bot as msg_bot
@@ -82,7 +83,8 @@ signals = [signal.SIGTERM, signal.SIGINT, signal.SIGABRT, signal.SIGBREAK]
 for sig in signals:
     signal.signal(sig, handle_signal)
 
-if __name__ == '__main__':
+
+def main():
     LOG.debug("主程序启动")
 
     try:
@@ -127,6 +129,7 @@ if __name__ == '__main__':
         LOG.error(f"Error: {e}", exc_info=True)
         msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
 
+
 r""" 调试编译
 pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --onedir --noconfirm --name at_helper_debug main.py
 
@@ -137,3 +140,7 @@ pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --
 r"""分发编译
 pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --noconsole --onedir --noconfirm --name at_helper main.py
 """
+
+if __name__ == '__main__':
+    register_global_handlers(app)
+    main()

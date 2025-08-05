@@ -5,7 +5,7 @@ from typing import List, Optional, Union, Pattern
 from pathlib import Path
 
 from app.utils.log import LOG, log_decorator
-from app.utils.debug import timeit
+from app.utils.debug_decorators import timeit
 
 
 @log_decorator("utils.folder_operations")
