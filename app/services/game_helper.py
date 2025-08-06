@@ -1,3 +1,5 @@
+import struct
+
 from app.utils import type_analysis
 from app.utils.log import LOG, log_decorator
 from app.models.game_helper import *
@@ -47,7 +49,7 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
     注入/还原代码
 
     Args:
-        process_id (int): 
+        process_id (int):
         modifier (ModeInjection): 修改项实例
         respond (GamehelperRespond): 响应实例
         bit_64 (bool): 是否64位汇编
@@ -240,20 +242,204 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
 
 
 @log_decorator(__name__)
-def memory_modify(modifier: ModeMemoryOperation, respond: GamehelperRespond):
+def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: GamehelperRespond, bit_64: bool) -> GamehelperRespond:
     '''
     修改内存数据
 
     Args:
         process_id (int): 进程id
-        base_address Union[str, int]: 内存基地址
-        offset (list): 偏移量列表，依次偏移
-        new_data: 新数据
+        modifer (ModeMemoryOperation): 修改项实例
+        respond (GamehelperRespond): 响应实例
+        bit_64 (bool): 是否64位
 
     Returns:
-        None
+        GamehelperRespond: 响应实例
 
     '''
+    # 预处理
+    # 全小写
+    # __item_lower(modifier)
+
+    # 取回注册信息
+    reg = modifier.reg
+
+    process_memory_range = __get_or_set_process_memory_range(process_id, reg)
+
+    pm = pymem.Pymem(process_id)
+
+    # 计算偏移
+    if reg.get("memory_base_address") is None:  # PERF 通过上面已经扫的地址计算偏移
+        reg["memory_base_address"] = memory.get_module_base_address(
+            process_id, modifier.base_module) + int(modifier.base_offset, 16)
+    base_address = reg["memory_base_address"]
+
+    offset_array = modifier.offset_array
+
+    cursor_len = 8 if bit_64 else 4  # 指针长度
+    # 这里读取最初的指针指向
+    memory_address = memory.get_memory_value(
+        process_id, base_address, "bytes", length=cursor_len, pm=pm)  # 多级指针必然是8字节类型
+    memory_address = int.from_bytes(memory_address, "little")
+
+    LOG.debug(f"最初的指针指向: {hex(memory_address)}")
+    # 处理多级指针，最后一个指向的就是真实的内存地址
+    # 截取出最后一个指针的偏移，因为那里就是目标地址
+    goal = offset_array[-1]
+
+    offset_array = offset_array[:-1]
+    for i in offset_array:
+        memory_address = memory.get_memory_value(
+            process_id, memory_address + int(i, 16), "bytes", cursor_len, pm=pm)
+        memory_address = int.from_bytes(memory_address, "little")
+        LOG.debug(f"偏移 {i} 后指针指向: {hex(memory_address)}")
+
+    if modifier.type_extend_length is not None:
+        type_extend_length = modifier.type_extend_length
+    else:
+        type_extend_length = None
+
+    if modifier.type_extend_encoding is not None:
+        type_extend_encoding = modifier.type_extend_encoding
+    else:
+        type_extend_encoding = None
+
+    if modifier.type_extend_ctype is not None:
+        type_extend_ctype = modifier.type_extend_ctype
+    else:
+        type_extend_ctype = None
+
+    LOG.debug(f"最终偏移: {goal}")
+    real_address = memory_address + int(goal, 16)
+    LOG.debug(f"最终指针指向: {hex(real_address)}")
+    # 读取内存数据
+    memory_value = memory.get_memory_value(
+        process_id, real_address, modifier.memory_type,
+        length=type_extend_length,
+        encoding=type_extend_encoding,
+        ctype=type_extend_ctype,
+        pm=pm)
+
+    old_value = memory_value
+    LOG.debug(
+        f"在{hex(memory_address)}的内存数据: {int.from_bytes(memory_value, 'little')}")
+
+    if modifier.arithmetic_operation is not None:
+        # --- 1. 解码 (Decode) ---
+        # 将 memory_value 和 modifier.value 都转换为数值
+        try:
+            operand1 = None
+            operand2 = None
+            match modifier.memory_type:
+                case "int":
+                    # 假设整数是带符号的，这更通用。如果无符号，请改为 signed=False
+                    operand1 = int.from_bytes(
+                        memory_value, "little", signed=True)
+                    operand2 = int(modifier.value, 16)
+                case "float":
+                    operand1 = struct.unpack('<f', memory_value)[0]
+                    # 当操作类型是 float 时，将 modifier.value 也解析为 float
+                    operand2 = float(modifier.value)
+                case "double":
+                    operand1 = struct.unpack('<d', memory_value)[0]
+                    operand2 = float(modifier.value)
+                case _:
+                    respond.code = 400
+                    respond.msg = f"不支持的内存类型: {modifier.memory_type}"
+                    return respond
+        except (ValueError, struct.error) as e:
+            respond.code = 400
+            respond.msg = f"解码数值失败: {e}"
+            return respond
+
+        # --- 2. 准备操作数 (Prepare Operands) ---
+        # 如果 reverse 为 True，则交换两个操作数
+        if modifier.arithmetic_reverse:
+            operand1, operand2 = operand2, operand1
+
+        # --- 3. 运算 (Compute) ---
+        result = None
+        match modifier.arithmetic_operation:
+            case "add":
+                result = operand1 + operand2
+            case "sub":
+                result = operand1 - operand2
+            case "mul":
+                result = operand1 * operand2
+            case "div":
+                if operand2 == 0:
+                    respond.code = 400
+                    respond.msg = "除数不能为零"
+                    return respond
+                # 如果是整数除法，使用 // 保持类型一致性
+                if modifier.memory_type == "int":
+                    result = operand1 // operand2
+                else:
+                    result = operand1 / operand2
+            case _:
+                respond.code = 400
+                respond.msg = f"不支持的运算类型: {modifier.arithmetic_operation}"
+                return respond
+
+        # --- 4. 编码 (Encode) ---
+        # 将运算结果根据原始类型转换回字节
+        try:
+            match modifier.memory_type:
+                case "int":
+                    # 确保结果在可表示范围内，并转换回字节
+                    memory_value = result.to_bytes(
+                        cursor_len, "little", signed=True)
+                case "float":
+                    memory_value = struct.pack('<f', result)
+                case "double":
+                    memory_value = struct.pack('<d', result)
+        except OverflowError:
+            respond.code = 400
+            respond.msg = f"运算结果 '{result}' 超出 {cursor_len} 字节的表示范围"
+            return respond
+    else:
+        match modifier.memory_type:
+            case "int":
+                memory_value = int(modifier.new_value)
+            case "float":
+                memory_value = float(modifier.new_value)
+            case "double":
+                memory_value = float(modifier.new_value)
+            case "bytes":
+                memory_value = modifier.new_value
+            case _:
+                respond.code = 400
+                respond.msg = f"不支持的内存类型: {modifier.memory_type}"
+                return respond
+    # 写入内存数据
+    result = memory.write_memory_value(
+        process_id, real_address, memory_value,
+        pm=pm)
+
+    if result:
+        respond.code = 200
+        respond.state = 1
+        respond.msg = f"success, old_value: {old_value}, new_value: {memory_value}"
+        return respond
+    else:
+        respond.code = 400
+        respond.msg = "写入内存失败"
+        return respond
+
+
+def memory_lock(process_id: int, modifier: ModeMemoryOperation, respond: GamehelperRespond) -> GamehelperRespond:
+    '''
+    锁定一串内存的数据
+    #TODO 单独开一个监听进程，用于统一监听并修改内存数据。
+    Args:
+        process_id (int): 进程id
+        modifer (ModeMemoryOperation): 修改项实例
+        respond (GamehelperRespond): 响应实例
+
+    Returns:
+        GamehelperRespond: 响应实例
+    '''
+
+    pass
 
 
 LOG.debug("game_helper 服务导入初始化完成")

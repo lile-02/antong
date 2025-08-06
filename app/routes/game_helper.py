@@ -22,12 +22,14 @@ router = APIRouter(prefix="/game_helper", tags=["game_helper"])
 @router.post("/injection", response_model=GamehelperRespond)
 def code_injection(request: GamehelperRequest):
     """
+    # BUG 由于缺少中间件，对输入判断比较严格
     接收游戏修改请求，并根据配置分发到相应的服务。
     """
+
     respond = GamehelperRespond(
         code=500, id=request.id, msg="Internal Server Error", state=-1)
 
-    is_compat = False
+    is_compat = False  # 兼容模式
 
     try:
         # --- 配置查找阶段 ---
@@ -37,7 +39,7 @@ def code_injection(request: GamehelperRequest):
             如果没找到token，除了抛出异常外，还应该尝试从整个配置中查找这个修改项。
             因为有一种可能，这次游戏收到了透传，但是token发错了，导致不匹配。
             """
-            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+
             is_compat = True
             # # if request.token == 'default':
             try:
@@ -45,30 +47,31 @@ def code_injection(request: GamehelperRequest):
                 if request.process_id == 0:
                     request.process_id = memory.get_process_id(
                         request.process_name)
+
+                # 尝试两种验证模式
                 modifier_config = ModeInjection.model_validate(
                     request.model_dump())
             except Exception as e:
-                # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
+                LOG.warning(f"旧版兼容ModeInjection格式错误: {e}")
+                try:
+                    modifier_config = ModeMemoryOperation.model_validate(
+                        request.model_dump())
+                except Exception as e:
+                    LOG.warning(f"旧版兼容ModeMemoryOperation格式错误: {e}")
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Token '{request.token}' not found and config validation failed: {str(e)}")
 
-                raise HTTPException(
-                    status_code=404, detail=f"Token '{request.token}' not found.")
-
-            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
         if not is_compat:
-            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
-
             trans: TransParam = TRANS_PARAM[request.token]
             if trans.gamehelper_config is None:
                 raise HTTPException(
                     status_code=404, detail=f"No gamehelper_config found for token '{request.token}'.")
             gamehelper_config: dict = trans.gamehelper_config
 
-        # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
-        if not is_compat:
-            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
-
             modifier_config: dict = gamehelper_config.get(
                 "modifications").get(request.id)
+
         if not modifier_config:
             raise HTTPException(
                 status_code=404, detail=f"ID {request.id} not found for the given token: {request.token}.")
@@ -91,41 +94,31 @@ def code_injection(request: GamehelperRequest):
 
         # 覆盖回去，不然reg字段存不下来
 
-            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
         if not is_compat:
-            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
 
             gamehelper_config["modifications"][request.id] = modifier_obj
+
+            if gamehelper_config["bit"] == "64":
+                bit_64 = True
+            elif gamehelper_config["bit"] == "32":
+                bit_64 = False
+            else:
+                raise HTTPException(
+                    status_code=422, detail=f"Invalid bit: {gamehelper_config['bit']}")
+        else:
+            bit_64 = True if request.bit == "64" else False
         # --- 业务逻辑分发阶段 ---
             LOG.debug(
                 f"id调度请求: {request.id} . 模式: {modifier_config['mode']}")
 
         if isinstance(modifier_obj, ModeInjection):
-            # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
-            if not is_compat:
-                # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
-                if gamehelper_config["bit"] == "64":
-                    bit_64 = True
-                elif gamehelper_config["bit"] == "32":
-                    bit_64 = False
-                else:
-                    raise HTTPException(
-                        status_code=422, detail=f"Invalid bit: {gamehelper_config['bit']}")
-                    # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
-            else:
-                bit_64 = True if request.bit == "64" else False
-                # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
 
             game_helper.code_injection(
                 request.process_id, modifier_obj, respond, bit_64)
 
         elif isinstance(modifier_obj, ModeMemoryOperation):
-            # result = game_helper.memory_operation(
-            #     modifier_obj)
-            pass
-
-        # if respond.code == 200:
-        #     LOG.info(f"Request for id '{request.id}' processed successfully.")
+            game_helper.memory_modify(
+                request.process_id, modifier_obj, respond, bit_64)
 
     # Pydantic 验证失败会触发这个
     except ValueError as e:

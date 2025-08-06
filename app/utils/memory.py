@@ -384,6 +384,8 @@ def get_memory_value(process_id: int, address: Union[str, int], type: str, lengt
         LOG.error(error_msg)
         raise MemoryError(error_msg)
 
+    return value
+
 
 @deprecated("get_memory_bytes 已弃用，请使用 get_memory_value")
 @log_decorator("utils.memory")
@@ -723,14 +725,16 @@ def write_memory_value(process_id: int, address: Union[str, int], value: Union[i
 
     Args:
         process_id (int): 目标进程ID
-        base_address (Union[str, int]): 内存起始地址
+        address (Union[str, int]): 内存起始地址
         value: 要写入的值
         pm (pymem.Pymem, optional): 已连接的Pymem对象. Defaults to None.
     Returns:
         bool: 是否修改成功
     """
     # 参数验证
-    base_address = type_analysis.hex_check(base_address)
+    address = type_analysis.hex_check(address)
+    LOG.debug(
+        f"尝试修改内存数据: PID={process_id}, 地址={hex(address)}, 值={value}, 类型={type(value)}")
 
     try:
         if pm is None:
@@ -740,8 +744,17 @@ def write_memory_value(process_id: int, address: Union[str, int], value: Union[i
             pm.write_int(address, value)
         elif isinstance(value, float):
             pm.write_float(address, value)
-        elif isinstance(value, bytes):
-            pm.write_bytes(address, value)
+        elif isinstance(value, (bytes, bytearray)):
+            # 反转顺序
+            value = bytes(reversed(value))
+            pm.write_bytes(address, value, length=len(value))
+        elif isinstance(value, str):
+            if value.startswith("0x"):
+                value = bytes.fromhex(value[2:])
+                value = bytes(reversed(value))
+                pm.write_bytes(address, value, length=len(value))
+            else:
+                pm.write_string(address, value)
         else:
             raise ValueError("不支持的类型")
         return True

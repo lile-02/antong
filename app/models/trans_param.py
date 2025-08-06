@@ -18,11 +18,11 @@ class TransParamResponse(BaseModel):
 
 class TransParam(BaseModel):
     token: str = Field(description="用户token")
-    gamehelper_config: Optional[Json[dict]] = Field(
+    gamehelper_config: Optional[Union[Json[dict], dict]] = Field(
         description="游戏助手配置信息",
         default=None
     )
-    gamecutter_config: Optional[Json[dict]] = Field(
+    gamecutter_config: Optional[Union[Json[dict], dict]] = Field(
         description="游戏切片配置信息",
         default=None
     )

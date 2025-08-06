@@ -7,6 +7,9 @@ LOG.debug("game_helper 数据模型导入")
 
 
 class GamehelperRequest(BaseModel):  # 基础路由
+    class Config:
+        extra = "allow"
+
     token: str = Field(
         description="用户token，设置默认default是为了兼容一些情况",
         default="default")
@@ -21,8 +24,7 @@ class GamehelperRequest(BaseModel):  # 基础路由
 
     # # 不实际使用，实则写在后台配置文件。
 
-    # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
-
+    # INFO 这下面一团可能是屎山，因为在上面已经定义了 extra 扩展
     bit: str = Field(
         description="进程位数",
         examples=["64"],
@@ -65,11 +67,9 @@ class GamehelperRequest(BaseModel):  # 基础路由
     restore_code: Optional[list[str]] = Field(
         description="还原的汇编码或机器码，一条指令为一个元素,同injection_code",
         default=None)
-
-    base_address: Optional[str] = Field(
-        description="内存操作的基地址",
-        examples=["0x12345678"],
-        default=None)
+    base_module: str = Field(
+        description="内存操作的基指针所在的模块",
+        examples=["PlantsVsZombies.exe"])
     base_offset: str = Field(
         description="内存操作的基指针偏移",
         examples=["0x1000"],
@@ -98,8 +98,6 @@ class GamehelperRequest(BaseModel):  # 基础路由
         description="是否反向运算。为True时, memory_value作为被加(减/乘/除)数(前面那一个)。",
         exampless=[False],
         default=None)
-
-    # <-- 取消以下(上)块注释开启兼容模式001（检索字段查找所有需要取消的地方） -->
 
 
 class ModeInjection(BaseModel):
@@ -153,14 +151,14 @@ class ModeMemoryOperation(BaseModel):
 
     base_module: str = Field(
         description="内存操作的基指针所在的模块",
-        examples=["0x12345678"])
+        examples=["PlantsVsZombies.exe"])
     base_offset: str = Field(
         description="内存操作的基指针偏移",
         examples=["0x1000"])
     offset_array: list[str] = Field(
         description="多级指针队列，用于定位到需要修改的内存地址",
         examples=[["0x10", "0x25"]])
-    locked: bool = Field(
+    locked: bool = Field(  # TODO
         description="内存修改后是否锁定这个值",
         exampless=[False],
         default=False)
@@ -170,6 +168,18 @@ class ModeMemoryOperation(BaseModel):
     memory_type: str = Field(
         description="内存操作的类型，常用：int/str/float/byte",
         examples=["int"])
+    type_extend_length: Optional[int] = Field(
+        description="memroy_type = str 时使用，控制读取的长度。",
+        examples=[4],
+        default=None)
+    type_extend_encoding: Optional[str] = Field(
+        description="memroy_type = str 时使用，控制读取的编码。",
+        examples=["utf-8"],
+        default=None)
+    type_extend_ctype: Optional[str] = Field(
+        description="memroy_type = ctype 时使用，就是ctypes的类型。",
+        examples=["char"],
+        default=None)
     arithmetic_operation: Optional[str] = Field(
         description="内存操作的算术运算符，常用：add/sub/mul/div。当这个值不为None时，memory_value必须为数字，并且作为加(减/乘/除)数(后面那一个)",
         examples=["add"],
