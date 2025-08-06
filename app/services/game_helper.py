@@ -325,7 +325,7 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
 
     if modifier.arithmetic_operation is not None:
         # --- 1. 解码 (Decode) ---
-        # 将 memory_value 和 modifier.value 都转换为数值
+        # 将 memory_value 和 modifier.new_value 都转换为数值
         try:
             operand1 = None
             operand2 = None
@@ -334,17 +334,20 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
                     # 假设整数是带符号的，这更通用。如果无符号，请改为 signed=False
                     operand1 = int.from_bytes(
                         memory_value, "little", signed=True)
-                    operand2 = int(modifier.value, 16)
+                    operand2 = int(modifier.new_value, 16)
                 case "float":
                     operand1 = struct.unpack('<f', memory_value)[0]
                     # 当操作类型是 float 时，将 modifier.value 也解析为 float
-                    operand2 = float(modifier.value)
+                    operand2 = float(modifier.new_value)
                 case "double":
                     operand1 = struct.unpack('<d', memory_value)[0]
-                    operand2 = float(modifier.value)
+                    operand2 = float(modifier.new_value)
+                case "bytes":  # BUG 只支持整数
+                    operand1 = bytes.hex(memory_value)
+                    operand2 = hex(int(modifier.new_value, 16))
                 case _:
                     respond.code = 400
-                    respond.msg = f"不支持的内存类型: {modifier.memory_type}"
+                    respond.msg = f"内存计算:不支持的内存类型: {modifier.memory_type}"
                     return respond
         except (ValueError, struct.error) as e:
             respond.code = 400

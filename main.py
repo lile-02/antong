@@ -131,14 +131,14 @@ def main():
 
 
 r""" 调试编译
-pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --onedir --noconfirm --name at_helper_debug main.py
+pyinstaller --clean --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --onedir --noconfirm --name at_helper_debug main.py
 
 单个.exe文件
-pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" -F --name --noconfirm at_helper_debug main.py
+pyinstaller --clean --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" -F --name --noconfirm at_helper_debug main.py
 """
 
 r"""分发编译
-pyinstaller --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --noconsole --onedir --noconfirm --name at_helper main.py
+pyinstaller --clean --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --noconsole --onedir --noconfirm --name at_helper main.py
 """
 
 if __name__ == '__main__':

@@ -69,7 +69,8 @@ class GamehelperRequest(BaseModel):  # 基础路由
         default=None)
     base_module: str = Field(
         description="内存操作的基指针所在的模块",
-        examples=["PlantsVsZombies.exe"])
+        examples=["PlantsVsZombies.exe"],
+        default=None)
     base_offset: str = Field(
         description="内存操作的基指针偏移",
         examples=["0x1000"],
