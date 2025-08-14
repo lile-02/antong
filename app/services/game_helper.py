@@ -84,7 +84,7 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
             # 申请内存空间，如果申请失败就往前步进重新申请
             memory_step = 1024 * 1024  # 步长为1MB
             count = 0  # 尝试次数
-            max_count = 128  # 最大尝试次数
+            max_count = 2047  # 最大尝试次数 超过这个就超出了jmp近跳转范围
             while reg.get("allocation_address") is None and count < max_count:
                 count += 1
                 target_address += memory_step  # 不断往前步进

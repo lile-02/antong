@@ -139,6 +139,10 @@ pyinstaller --clean --hidden-import=uvicorn --hidden-import=h11 --hidden-import=
 
 r"""分发编译
 pyinstaller --clean --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --noconsole --onedir --noconfirm --name at_helper main.py
+
+单个.exe文件 # 启动时间不可接受
+pyinstaller --clean --hidden-import=uvicorn --hidden-import=h11 --hidden-import=numpy --hidden-import=torch --collect-all numpy --collect-all torch --add-binary="./.conda/Lib/site-packages/keystone/keystone.dll;keystone" --noconsole -F --noconfirm --name at_helper main.py
+
 """
 
 if __name__ == '__main__':

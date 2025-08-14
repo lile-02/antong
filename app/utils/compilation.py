@@ -57,7 +57,7 @@ def assemble_code(assembly, address, mode=DEFAULT_MODE, arch=DEFAULT_ARCH, Prefi
 
     if not Prefix:
         try:
-            if encoding[0] == 0x67:
+            if encoding[0] == 0x67:  # BUG 多个行代码合并在一起的清理不了67
                 # 清除 67 前缀
                 encoding = encoding[1:]
         except IndexError as e:
