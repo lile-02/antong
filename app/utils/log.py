@@ -7,6 +7,7 @@ import sys
 import traceback
 
 from app.utils import msg_bot
+from app.config import LAST_TRANS_PARAM
 
 
 class Log:
@@ -21,19 +22,28 @@ class Log:
         else:
             self.info(f"{log_name}日志服务启动")
 
+    def __build_head(self):
+        if LAST_TRANS_PARAM.get("token"):  # 存在token字段
+            token = LAST_TRANS_PARAM["token"]
+        else:
+            token = "emptyToken"
+
+        head = f" {token} "
+        return head
+
     def debug(self, msg, exc_info=False):
         if self._has_console:
-            print(self.logger.name+" DEBUG "+str(msg))
-        self.logger.debug(msg, exc_info=exc_info)
+            print(self.logger.name + self.__build_head() + " DEBUG " + str(msg))
+        self.logger.debug(msg=msg, exc_info=exc_info)
 
     def info(self, msg, exc_info=False):
         if self._has_console:
-            print(self.logger.name+" INFO "+str(msg))
+            print(self.logger.name + self.__build_head() + " INFO " + str(msg))
         self.logger.info(msg, exc_info=exc_info)
 
     def warning(self, msg, exc_info=False):
         if self._has_console:
-            print(self.logger.name+" WARNING "+str(msg))
+            print(self.logger.name + self.__build_head() + " WARNING " + str(msg))
         self.logger.warning(msg, exc_info=exc_info)
         # msg_bot.send_msg(self.logger.name+" WARNING " +
         # str(msg)+"\n"+traceback.format_exc())
@@ -42,14 +52,14 @@ class Log:
         if self._has_console:
             print(self.logger.name+" ERROR " + str(msg))
         self.logger.error(msg, exc_info=exc_info)
-        msg_bot.send_msg(self.logger.name+" ERROR " +
+        msg_bot.send_msg(self.logger.name + self.__build_head() + " ERROR " +
                          str(msg)+"\n"+traceback.format_exc())
 
     def fatal(self, msg, exc_info=False):
         if self._has_console:
             print(self.logger.name+" FATAL " + str(msg))
         self.logger.fatal(msg, exc_info=exc_info)
-        msg_bot.send_msg_priority(self.logger.name+" FATAL " +
+        msg_bot.send_msg_priority(self.logger.name + self.__build_head() + " FATAL " +
                                   str(msg)+"\n"+traceback.format_exc())
 
 
@@ -92,7 +102,7 @@ LOG.debug(f'''客服丰川祥子很不高兴为您服务。
          日志路径：{LOG_PATH}
          日志等级：{LOG_LEVEL}
          
-         程序版本：1.0.3.2
+         程序版本：1.0.4
          ''')
 LOG.debug("日志模块正常导入")
 

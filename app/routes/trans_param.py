@@ -27,8 +27,8 @@ def transmission_parameters(request: TransParamRequest):
             pass
 
         # INFO 约定：收到透传，意味着一次新的游戏，因此要将旧的数据全部覆写。
-        # TODO 目前收到了token，所以任何操作需要锁定token，以准确定位哪一次游玩的日志
         TRANS_PARAM[trans_param_obj.token] = trans_param_obj
+        LAST_TRANS_PARAM = trans_param_obj
 
         respond.code = 200
         respond.msg = "收到透传参数.已处理完毕"
