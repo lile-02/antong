@@ -6,9 +6,24 @@ from app.utils.log import LOG
 LOG.debug("game_helper 数据模型导入")
 
 
-class GamehelperRequest(BaseModel):  # 基础路由
+class GamehelperParent():  # 父类
     class Config:
         extra = "allow"
+
+    def get(self, key, default=None):
+        return getattr(self, key, default)
+
+    def __setitem__(self, key, value):
+        setattr(self, key, value)
+
+    def __getitem__(self, key: str) -> Any:
+        if not hasattr(self, key):
+            raise KeyError(
+                f"'{type(self).__name__}' object has no attribute '{key}'")
+        return getattr(self, key)
+
+
+class GamehelperRequest(BaseModel, GamehelperParent):  # 基础路由
 
     token: str = Field(
         description="用户token，设置默认default是为了兼容一些情况",
@@ -101,9 +116,7 @@ class GamehelperRequest(BaseModel):  # 基础路由
         default=None)
 
 
-class ModeInjection(BaseModel):
-    class Config:
-        extra = "allow"
+class ModeInjection(BaseModel, GamehelperParent):
 
     module: str = Field(
         description="注入点所在的模块名",
@@ -133,23 +146,8 @@ class ModeInjection(BaseModel):
         default={}
     )
 
-    def get(self, key, default=None):
-        return getattr(self, key, default)
 
-    def __setitem__(self, key, value):
-        setattr(self, key, value)
-
-    def __getitem__(self, key: str) -> Any:
-        if not hasattr(self, key):
-            raise KeyError(
-                f"'{type(self).__name__}' object has no attribute '{key}'")
-        return getattr(self, key)
-
-
-class ModeMemoryOperation(BaseModel):
-    class Config:
-        extra = "allow"
-
+class ModeMemoryOperation(BaseModel, GamehelperParent):
     base_module: str = Field(
         description="内存操作的基指针所在的模块",
         examples=["PlantsVsZombies.exe"])
@@ -195,17 +193,9 @@ class ModeMemoryOperation(BaseModel):
         default={}
     )
 
-    def get(self, key, default=None):
-        return getattr(self, key, default)
 
-    def __setitem__(self, key, value):
-        setattr(self, key, value)
-
-    def __getitem__(self, key: str) -> Any:
-        if not hasattr(self, key):
-            raise KeyError(
-                f"'{type(self).__name__}' object has no attribute '{key}'")
-        return getattr(self, key)
+class ModeComposite(BaseModel, GamehelperParent):
+    pass
 
 
 class GamehelperRespond(BaseModel):
