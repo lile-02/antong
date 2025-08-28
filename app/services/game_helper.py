@@ -281,17 +281,25 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
         process_id, base_address, "bytes", length=cursor_len, pm=pm)  # 多级指针必然是8字节类型
     memory_address = int.from_bytes(memory_address, "little")
 
-    LOG.debug(f"最初的指针指向: {hex(memory_address)}")
-    # 处理多级指针，最后一个指向的就是真实的内存地址
-    # 截取出最后一个指针的偏移，因为那里就是目标地址
-    goal = offset_array[-1]
+    LOG.debug(f"最初的指针指向: {memory_address}，{hex(memory_address)}")
 
-    offset_array = offset_array[:-1]
-    for i in offset_array:
-        memory_address = memory.get_memory_value(
-            process_id, memory_address + int(i, 16), "bytes", cursor_len, pm=pm)
-        memory_address = int.from_bytes(memory_address, "little")
-        LOG.debug(f"偏移 {i} 后指针指向: {hex(memory_address)}")
+    if len(offset_array) != 0:
+        # 处理多级指针，最后一个指向的就是真实的内存地址
+        # 截取出最后一个指针的偏移，因为那里就是目标地址
+        goal = offset_array[-1]
+        offset_array = offset_array[:-1]
+        for i in offset_array:
+            memory_address = memory.get_memory_value(
+                process_id, memory_address + int(i, 16), "bytes", cursor_len, pm=pm)
+            memory_address = int.from_bytes(memory_address, "little")
+            LOG.debug(f"偏移 {i} 后指针指向: {hex(memory_address)}")
+
+        LOG.debug(f"最终偏移: {goal}")
+        real_address = memory_address + int(goal, 16)
+    else:
+        # 判断 offset_array 为空的特殊情况 即不需要偏移就能取到内存的情况
+        LOG.debug(f"offset_array 为空，直接读取内存数据")
+        real_address = reg["memory_base_address"]
 
     if modifier.type_extend_length is not None:
         type_extend_length = modifier.type_extend_length
@@ -308,8 +316,6 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
     else:
         type_extend_ctype = None
 
-    LOG.debug(f"最终偏移: {goal}")
-    real_address = memory_address + int(goal, 16)
     LOG.debug(f"最终指针指向: {hex(real_address)}")
     # 读取内存数据
     memory_value = memory.get_memory_value(
