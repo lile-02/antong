@@ -5,11 +5,10 @@ import app.utils.memory as memory
 
 from app.models.game_helper import *
 from app.models.trans_param import TransParam
-from app.config import *
 
-from app.utils.log import LOG, log_decorator
+from app.utils.log import LOG  # , log_decorator
 
-
+import app.config as config
 import app.services.game_helper as game_helper
 
 LOG.debug("game_helper 路由初始化")
@@ -18,8 +17,8 @@ LOG.debug("game_helper 路由初始化")
 router = APIRouter(prefix="/game_helper", tags=["game_helper"])
 
 
-@log_decorator(__name__)
 @router.post("/injection", response_model=GamehelperRespond)
+# @log_decorator(__name__)  # FIXME 这里改成用fastapi自带的dependecy注入
 def code_injection(request: GamehelperRequest):
     """
     # BUG 由于缺少中间件，对输入判断比较严格
@@ -33,7 +32,7 @@ def code_injection(request: GamehelperRequest):
 
     try:
         # --- 配置查找阶段 ---
-        if TRANS_PARAM.get(request.token) is None:
+        if config.TRANS_PARAM.get(request.token) is None:
             """ 
             # FIXME
             如果没找到token，除了抛出异常外，还应该尝试从整个配置中查找这个修改项。
@@ -63,7 +62,7 @@ def code_injection(request: GamehelperRequest):
                         detail=f"Token '{request.token}' not found and config validation failed: {str(e)}")
 
         if not is_compat:
-            trans: TransParam = TRANS_PARAM[request.token]
+            trans: TransParam = config.TRANS_PARAM[request.token]
             if trans.gamehelper_config is None:
                 raise HTTPException(
                     status_code=404, detail=f"No gamehelper_config found for token '{request.token}'.")

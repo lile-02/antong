@@ -8,8 +8,6 @@ import app.utils.memory as memory
 import app.utils.injection as injection
 import app.utils.compilation as compilation
 
-from app.config import *
-
 import pymem
 
 LOG.debug("game_helper 服务导入初始化")

@@ -7,7 +7,8 @@ import sys
 import traceback
 
 from app.utils import msg_bot
-from app.config import LAST_TRANS_PARAM
+
+import app.config as config
 
 
 class Log:
@@ -23,14 +24,17 @@ class Log:
             self.info(f"{log_name}日志服务启动")
 
     def __build_head(self):
-        if LAST_TRANS_PARAM.get("token"):  # 存在token字段
-            token = LAST_TRANS_PARAM["token"]
+        if config.LAST_TRANS_PARAM.get("token"):  # 存在token字段
+            token = config.LAST_TRANS_PARAM["token"]
         else:
             token = "emptyToken"
 
         head = f" {token} "
         return head
 
+    # BUG self.logger.name实际取到的东西有时候不正确
+    # 并非期望的当前调用该函数所在的模块名，而是这个函数原本所在的模块名
+    # TODO 另外报错的时候需要具体到哪一行报错，现在只会提示哪个函数报错
     def debug(self, msg, exc_info=False):
         if self._has_console:
             print(self.logger.name + self.__build_head() + " DEBUG " + str(msg))

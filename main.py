@@ -19,7 +19,7 @@ except Exception as e:
     import traceback
     LOG.error(f"Error: {e}", exc_info=True)
     msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
-    exit(1)
+    sys.exit(1)
 
 
 def global_exception_handler(exctype, value, traceback):

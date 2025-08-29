@@ -332,7 +332,7 @@ def get_memory_value(process_id: int, address: Union[str, int], type: str, lengt
     Args:
         process_id (int): 目标进程ID
         address (Union[str, int]): 内存起始地址
-        type: 要读取的数据类型(int/float/double/str/bytes)
+        type(str): 要读取的数据类型("int"/"float"/"double"/"str"/"bytes")
         length (int): type = Union[bytes, string] 时 读取的字节长度，默认为1
         encoding (str): type = string 时 字符串编码，默认为utf-8
         ctype (str): type = ctype 时 自定义类型，如果不为None，则使用ctypes读取数据

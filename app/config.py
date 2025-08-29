@@ -1,8 +1,18 @@
 
+# INFO 这个模块必需用 import config 导入
+'''
+这是因为 Python 的模块缓存机制导致的。
+例如
+如果其他模块通过 from app.config import LAST_TRANS_PARAM 导入变量，后续对 config.py 中 LAST_TRANS_PARAM 的修改不会自动同步到已导入的变量
+↑重点在于【修改】，如果只读，则可以用 from
+'''
+
 DEBUG = True
 
 TRANS_PARAM: dict = {}  # 收到的透传参数
-LAST_TRANS_PARAM: dict = {}  # 上一次收到的透传参数
+
+# 上一次收到的透传参数,实际并不是dict 而是TransParam对象，但是这个对象实现了dict相关的方法，因此可以直接用dict的语法操作
+LAST_TRANS_PARAM: dict = {}
 
 MSG_BOT_WEBHOOK_LOW_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e7165c4e-35d2-4e6c-a630-1f37c4403610'
 MSG_BOT_WEBHOOK_HIGH_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e42438bf-85c5-4b1d-a3e5-2ccdcb318d3e'

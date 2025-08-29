@@ -3,7 +3,8 @@ from pydantic import ValidationError
 
 from app.utils.log import LOG
 from app.models.trans_param import *
-from app.config import TRANS_PARAM
+
+import app.config as config
 
 LOG.debug("trans_param 路由初始化")
 
@@ -22,13 +23,14 @@ def transmission_parameters(request: TransParamRequest):
 
         trans_param_obj = TransParam.model_validate(request.data)
 
-        if trans_param_obj.token in TRANS_PARAM:
+        if trans_param_obj.token in config.TRANS_PARAM:
             # 参数重复，进行初始化 这个位置主要是清理别的数据
             pass
 
         # INFO 约定：收到透传，意味着一次新的游戏，因此要将旧的数据全部覆写。
-        TRANS_PARAM[trans_param_obj.token] = trans_param_obj
-        LAST_TRANS_PARAM = trans_param_obj
+        config.TRANS_PARAM[trans_param_obj.token] = trans_param_obj
+
+        config.LAST_TRANS_PARAM = trans_param_obj
 
         respond.code = 200
         respond.msg = "收到透传参数.已处理完毕"
