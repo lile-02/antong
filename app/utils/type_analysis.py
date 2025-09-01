@@ -51,6 +51,11 @@ def bytearray_check(bytearray_obj):
             # 判断字符串是否是16进制字符串
             # 去除空格
             bytearray_obj = bytearray_obj.replace(" ", "")
+            # 判断是否为偶数长度
+            if len(bytearray_obj) % 2 == 1:
+                # 奇数长度，抛出异常
+                raise ValueError(
+                    f"bytearray_check 输入参数 {bytearray_obj} 长度为奇数，不是16进制字符串")
             return bytearray.fromhex(bytearray_obj)
         else:
             # 字符串不是16进制字符串，抛出异常

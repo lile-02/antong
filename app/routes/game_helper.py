@@ -82,14 +82,19 @@ def code_injection(request: GamehelperRequest):
             LOG.warning(f"{request.id} 缺少 mode 字段，将使用默认值 1")
             modifier_config["mode"] = 1  # INFO 这是为了兼容旧版的配置，不可以删除
 
-        modifier_obj: ModeInjection | ModeMemoryOperation
-        if modifier_config["mode"] == 1:
-            modifier_obj = ModeInjection.model_validate(modifier_config)
-        elif modifier_config["mode"] == 2:
-            modifier_obj = ModeMemoryOperation.model_validate(modifier_config)
-        else:
-            raise HTTPException(
-                status_code=422, detail=f"Invalid mode: {modifier_config.get('mode')}")
+        # modifier_obj: ModeInjection | ModeMemoryOperation
+        # 将修改项实例化为一个具体的对象
+        match modifier_config["mode"]:
+            case 1:  # 代码注入模式
+                modifier_obj = ModeInjection.model_validate(modifier_config)
+            case 2:  # 内存修改模式
+                modifier_obj = ModeMemoryOperation.model_validate(
+                    modifier_config)
+            case 3:  # TODO 复合模式(一次执行多个修改项)
+                pass
+            case _:
+                raise HTTPException(
+                    status_code=422, detail=f"Invalid mode: {modifier_config.get('mode')}")
 
         # 覆盖回去，不然reg字段存不下来
 
@@ -121,7 +126,7 @@ def code_injection(request: GamehelperRequest):
 
     # Pydantic 验证失败会触发这个
     except ValueError as e:
-        LOG.warning(f"Validation failed for request {request.id} : {e}")
+        LOG.error(f"Validation failed for request {request.id} : {e}")
         # FastAPI 会自动处理 Pydantic 的 ValidationError，通常无需手动捕获
         # 这里只为记录日志，然后重新抛出为 HTTP 异常
         raise HTTPException(status_code=422, detail=str(e))

@@ -6,7 +6,10 @@ from app.utils.log import LOG
 LOG.debug("game_helper 数据模型导入")
 
 
-class GamehelperParent():  # 父类
+class GamehelperDictParent():
+    """
+    字典父类，用于实现类似字典的操作
+    """
     class Config:
         extra = "allow"
 
@@ -23,7 +26,21 @@ class GamehelperParent():  # 父类
         return getattr(self, key)
 
 
-class GamehelperRequest(BaseModel, GamehelperParent):  # 基础路由
+class GamehelperBaseModifier(BaseModel, GamehelperDictParent):
+    """
+    所有修改器配置的通用基类。
+    所有修改器通用的字段都应该定义在这里。
+    """
+
+    mode: Optional[int] = Field(
+        default=None,
+        description="用于识别和管理修改器状态的通用模式字段")
+    """
+    "模式：1:注入/还原模式; 2:内存操作模式"
+    """
+
+
+class GamehelperRequest(GamehelperBaseModifier):  # 基础路由
 
     token: str = Field(
         description="用户token，设置默认default是为了兼容一些情况",
@@ -116,7 +133,7 @@ class GamehelperRequest(BaseModel, GamehelperParent):  # 基础路由
         default=None)
 
 
-class ModeInjection(BaseModel, GamehelperParent):
+class ModeInjection(GamehelperBaseModifier):
 
     module: str = Field(
         description="注入点所在的模块名",
@@ -147,7 +164,7 @@ class ModeInjection(BaseModel, GamehelperParent):
     )
 
 
-class ModeMemoryOperation(BaseModel, GamehelperParent):
+class ModeMemoryOperation(GamehelperBaseModifier):
     base_module: str = Field(
         description="内存操作的基指针所在的模块",
         examples=["PlantsVsZombies.exe"])
@@ -194,7 +211,7 @@ class ModeMemoryOperation(BaseModel, GamehelperParent):
     )
 
 
-class ModeComposite(BaseModel, GamehelperParent):
+class ModeComposite(GamehelperBaseModifier):
     pass
 
 

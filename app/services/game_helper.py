@@ -13,6 +13,10 @@ import pymem
 LOG.debug("game_helper 服务导入初始化")
 
 
+class AobError(Exception):
+    pass
+
+
 @log_decorator(__name__)
 def __item_lower(item: ModeInjection):
     for i in range(len(item.injection_code)):
@@ -37,6 +41,63 @@ def __get_or_set_process_memory_range(process_id: int, reg: dict) -> list:
         reg["process_memory_range"] = memory.get_process_memory_range(
             process_id)
     return reg["process_memory_range"]
+
+
+@log_decorator(__name__)
+def __get_restore_code(modifier: ModeInjection, reg: dict, process_id: int, pm: pymem.Pymem = None) -> None:
+    """处理还原码
+    还原码一定是校验码的连续子序列
+
+    Args:
+
+        modifier (ModeInjection): 修改项实例
+        reg (dict): 注册表字典
+        process_id (int): 进程ID
+        pm (pymem.Pymem, optional): Pymem实例. Defaults to None.
+
+    Returns:
+        bytearray: 还原码
+
+    """
+
+    if reg.get("restore_code") is None:
+        # 检定 还原码 中是否含有 ?? 符号，如果有，说明这个位置的还原码是可变的，需要走另外的逻辑
+        flag = False
+        for i in modifier.restore_code:
+            if "??" in i:
+                flag = True
+                break
+        # BUG 如果不是 ?? 的，需要检定对不对应的上。
+        restore_code: bytearray
+        if flag:
+
+            restore_code_len: int
+            tmp = ""
+            for i in modifier.restore_code:
+                tmp += i.replace(" ", "")
+
+            if len(tmp) % 2 == 1:
+                # 长度为奇数，说明在配置那里就写错了，报错
+                raise AobError("restore_code解析失败：原始restore_code长度为奇数，请检查")
+            restore_code_len = len(tmp) // 2
+
+            if reg.get("injection_point") is None:
+                raise AobError("reg的injection_point未找到")
+            restore_code = memory.get_memory_value(
+                process_id,
+                reg["injection_point"],  # TODO 按理说这里应该抽象出一个校验函数，这样上面的检定就不用写了
+                "bytes",
+                restore_code_len,
+                pm=pm)
+            reg["restore_code"] = restore_code
+
+        else:
+            reg["restore_code"] = compilation.merge_machine_code(
+                modifier.restore_code)
+
+    restore_code = reg["restore_code"]
+    return restore_code
+
 
 # BUG 如果失败了不应该记录缓存
 
@@ -111,10 +172,10 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
 
         jump_code = [f"jmp {allocation_address[0]}"]
         jump_code = compilation.merge_machine_code(jump_code, injection_point)
-        modifier.restore_code = compilation.merge_machine_code(
-            modifier.restore_code)
 
-        x = len(modifier.restore_code)-len(jump_code)  # 长度差值
+        #
+
+        x = len(restore_code)-len(jump_code)  # 长度差值
         if x < 0:
             respond.code = 400
             respond.msg = "restore_code长度不足"
@@ -141,13 +202,12 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
         Returns:
             Optinal[mode_injection_respond]
         '''
-        modifier.restore_code = compilation.merge_machine_code(
-            modifier.restore_code)
+
         # 注入代码
         injection.injection_code(
             process_id,
             injection_point,
-            modifier.restore_code)
+            restore_code)
 
         reg["status"] = 0
         if should_respond:
@@ -170,6 +230,15 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
     # 取回注册信息
     reg = modifier.reg
 
+    # 申请pymem实例
+    try:
+        pm = pymem.Pymem(process_id)
+        LOG.debug(f"pymem实例（pid={process_id}）创建成功")
+    except:
+        respond.code = 400
+        respond.msg = "pymem实例创建失败"
+        return respond
+
     # 处理注入点，记录在注册id里
     # 如果不存在address的记录，则尝试寻找
 
@@ -181,48 +250,41 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
             process_id, modifier.module) + int(modifier.offset, 16)
     injection_point = reg["injection_point"]
 
+    try:
+        # 这里不在乎他取到的 restore_code 是什么，只要能用就行，反正之后有校验环节
+        restore_code = __get_restore_code(modifier, reg, process_id, pm=pm)
+    except AobError as e:
+        respond.code = 400
+        respond.msg = str(e)
+        return respond
     # 根据aob_code验证注入点是否正确
     # 需要验证aob_code的情况
-    # - 第一次注入前
-    # - 现在是还原状态
+    # - 现在是还原状态（第一次注入前也算还原状态）
     check_need_aob_code = reg.get(
         "status") is None or reg.get("status") == 0
 
     is_fixed = False
-    if modifier.aob_code != None and check_need_aob_code:
-        modifier.aob_code = type_analysis.bytearray_check(modifier.aob_code)
-        # 获取aob_code 的长度
-        aob_code_len = len(modifier.aob_code)
-        # 从注入点开始读取aob_code_len个字节
-        check_code = memory.get_memory_bytes(
-            process_id, injection_point, aob_code_len)
-        # 验证aob_code是否正确
-        if check_code != modifier.aob_code:
-            LOG.warning(
-                f"aob_code验证失败，注入点: {injection_point}, aob_code: {modifier.aob_code}, check_code: {check_code}")
-            LOG.warning(f"尝试自动修复")
+
+    if check_need_aob_code:
+        if memory.check_aob_code(process_id, injection_point, modifier.aob_code, pm=pm):
+            LOG.debug(f"aob_code验证成功")
+        else:
+            LOG.error(f"aob_code验证：{modifier.aob_code} 验证失败")
+            # 尝试修复
             try:
                 is_fixed = True
                 if reg.get("status") is None:
                     # 这可能是游戏被注入过，然后程序崩溃被重新拉起来了，导致注册表记录丢失。
                     # 直接还原注入点
-                    fix_msg = "尝试还原注入点修复"
-                    __mode_restore(False)
-                elif reg.get("status") == 0:
-                    # 1.可能游戏上一次还原中有异常，但是返回还是正确了 -> 代码方面存在逻辑漏洞
-                    raise Exception(f"注册表中存在修改/还原记录，但AOB匹配不上，上一次还原可能有异常。")
-
-                # 再次检查aob_code是否正确
-                check_code = memory.get_memory_bytes(
-                    process_id, injection_point, aob_code_len)
-                if check_code != modifier.aob_code:
-                    raise Exception(f"尝试修复方式 {fix_msg} 后，aob_code验证失败")
-
+                    LOG.warning(f"尝试还原注入点修复")
+                    # 目前对于含有 ?? 的修不了。因为第一次aob就校验不过时， restore_code 还没生成。
+                    # 但是，如果有 ?? 的
+                    if "??" in modifier.aob_code:
+                        raise AobError("修复失败：aob_code含有??，无法修复")
+                    else:
+                        __mode_restore(False)
             except Exception as e:
-                LOG.error(f"aob校验失败，自动修复失败: {e}")
-                respond.code = 400
-                respond.msg = "aob_code验证失败,并且修复的尝试失败了。"
-                return respond
+                pass
 
     if reg.get("status") is None and not is_fixed:
         reg["status"] = 0  # 0是当前的状态为“还原”

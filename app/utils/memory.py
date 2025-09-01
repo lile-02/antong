@@ -719,6 +719,60 @@ def allocate_memory_near(process_id, target_address, size, protection=PAGE_READW
 
 
 @log_decorator(__name__)
+def check_aob_code(process_id: int, address: Union[str, int], aob_code: str, pm: pymem.Pymem = None) -> bool:
+    """AOB校验
+    因为支持通配符 ??，aob_code只允许str类型
+    输入的 aob_code 为"8B 81 FC ?? ?? ?? C3" 或 "8B81FC??????C3"
+
+    Args:
+        process_id (int): 目标进程ID
+        address (Union[str, int]): 内存起始地址
+        aob_code (str): 要校验的AOB代码
+        pm (pymem.Pymem, optional): 已连接的Pymem对象. Defaults to None.
+
+    Returns:
+        bool: 是否校验成功
+    """
+
+    # 通配符
+    wildcard = ["??", "S1", "S2", "S3",
+                "S4", "S5", "S6", "S7", "S8", "S9", "S0"]
+
+    # 确保 aob_code 是16进制字符串
+    if all(c in "?0123456789abcdefABCDEF " for c in aob_code):
+        # 去除空格
+        aob_code = aob_code.replace(" ", "")
+        # 判断是否为偶数长度
+        if len(aob_code) % 2 == 1:
+            # 奇数长度，抛出异常
+            raise ValueError(
+                f"check_aob_code 输入参数 {aob_code} 长度为奇数，不是16进制字符串")
+    else:
+        raise ValueError(
+            f"check_aob_code 输入参数 {aob_code} 含有非法字符(!=0-9,a-f,A-F,?)，不是16进制字符串")
+
+    aob_code_len = len(aob_code) // 2  # 字节长度
+
+    if pm is None:
+        pm = pymem.Pymem(process_id)
+
+    real_code = get_memory_value(
+        process_id, address, "bytes", aob_code_len, pm=pm)
+    real_code = type_analysis.bytearray_check(real_code)
+
+    # 因为存在 ?? 通配符，所以需要逐字节比较
+    for i in range(aob_code_len):
+        real_byte = "{:02X}".format(real_code[i])
+        aob_byte = aob_code[i*2:i*2+2].upper()
+        if aob_byte in wildcard:
+            continue
+        if aob_byte != real_byte:
+            LOG.debug(f"校验失败: 第{i+1}字节校验失败, 实际值{real_byte}, 预期值{aob_byte}")
+            return False
+    return True
+
+
+@log_decorator(__name__)
 def write_memory_value(process_id: int, address: Union[str, int], value: Union[int, float, bytes], pm: pymem.Pymem = None) -> bool:
     """
     修改内存数据
