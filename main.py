@@ -1,6 +1,8 @@
 from app.utils.log import LOG
 try:
-    from fastapi import FastAPI
+    from fastapi import FastAPI, Request
+    from fastapi.responses import Response
+    import json
 
     import fastapi_cdn_host
     import signal
@@ -31,6 +33,33 @@ try:
 
     app = FastAPI()
     fastapi_cdn_host.patch_docs(app)
+
+    # 添加中间件来打印POST请求体
+    @app.middleware("http")
+    async def log_request_body(request: Request, call_next):
+        if request.method == "POST":
+            # 读取请求体
+            body = await request.body()
+            try:
+                # 尝试解析JSON
+                body_json = json.loads(body.decode())
+                LOG.debug(
+                    f"POST请求体 (JSON): {json.dumps(body_json, ensure_ascii=False)}")
+            except json.JSONDecodeError:
+                # 如果不是JSON，直接打印原始数据
+                LOG.debug(f"POST请求体 (原始): {body.decode()}")
+            except UnicodeDecodeError:
+                # 如果是二进制数据或其他编码
+                LOG.debug(f"POST请求体 (二进制/其他编码): {body}")
+
+            # 重新设置body，因为body()方法只能调用一次
+            async def receive():
+                return {"type": "http.request", "body": body, "more_body": False}
+
+            request._receive = receive
+
+        response = await call_next(request)
+        return response
 
     app.include_router(hello_router, tags=["welcome"])
 
@@ -128,6 +157,7 @@ def main():
     except Exception as e:
         LOG.error(f"Error: {e}", exc_info=True)
         msg_bot.send_msg_priority(f"Error: {e}\n{traceback.format_exc()}")
+        sys.exit(1)
 
 
 r""" 调试编译
