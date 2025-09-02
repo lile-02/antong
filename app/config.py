@@ -17,6 +17,10 @@ LAST_TRANS_PARAM: dict = {}
 MSG_BOT_WEBHOOK_LOW_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e7165c4e-35d2-4e6c-a630-1f37c4403610'
 MSG_BOT_WEBHOOK_HIGH_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e42438bf-85c5-4b1d-a3e5-2ccdcb318d3e'
 
+AOB_WILDCARD = ["??", "S1", "S2", "S3",
+                "S4", "S5", "S6", "S7",
+                "S8", "S9", "S0"]
+
 # GAME_HELPER_CHANGE_DICT = {}
 '''
 "process_name+id": { # 进程名+注入id组成的唯一标识

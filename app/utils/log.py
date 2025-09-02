@@ -44,29 +44,29 @@ class Log:
     # TODO 另外报错的时候需要具体到哪一行报错，现在只会提示哪个函数报错
     def debug(self, msg, exc_info=False):
         if self._has_console:
-            print(self.__build_head() + " DEBUG " + str(msg))
+            print(self.__build_head() + " DEBUG " + str(msg))  # 这个是给开发者看的
         self.logger.debug(msg=msg, exc_info=exc_info)
 
     def info(self, msg, exc_info=False):
         if self._has_console:
-            print(self.__build_head() + " INFO " + str(msg))
+            print(self.__build_head() + " INFO " + str(msg))  # 这个是对外交流用的
         self.logger.info(msg, exc_info=exc_info)
 
-    def warning(self, msg, exc_info=False):
+    def warning(self, msg, exc_info=False):  # 这个级别只是单纯的警告，比如不规范的输入之类的，通常程序有做自动修复。
         if self._has_console:
             print(self.__build_head() + " WARNING " + str(msg))
         self.logger.warning(msg, exc_info=exc_info)
         # msg_bot.send_msg(self.logger.name+" WARNING " +
         # str(msg)+"\n"+traceback.format_exc())
 
-    def error(self, msg, exc_info=False):
+    def error(self, msg, exc_info=False):  # 这个级别是服务级的，即单个服务遇到了异常。
         if self._has_console:
             print(self.__build_head()+" ERROR " + str(msg))
         self.logger.error(msg, exc_info=exc_info)
         msg_bot.send_msg(self.__build_head() + " ERROR " +
                          str(msg)+"\n"+traceback.format_exc())
 
-    def fatal(self, msg, exc_info=False):
+    def fatal(self, msg, exc_info=False):  # 这个级别是程序级的，即遇到了影响整个程序的错误。
         if self._has_console:
             print(self.__build_head()+" FATAL " + str(msg))
         self.logger.fatal(msg, exc_info=exc_info)

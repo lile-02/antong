@@ -10,6 +10,8 @@ from app.utils.log import LOG, log_decorator
 import app.utils.compilation as compilation
 import app.utils.type_analysis as type_analysis
 
+from app.config import AOB_WILDCARD
+
 LOG.debug("导入内存操作模块")
 
 # Windows API常量
@@ -734,10 +736,6 @@ def check_aob_code(process_id: int, address: Union[str, int], aob_code: str, pm:
         bool: 是否校验成功
     """
 
-    # 通配符
-    wildcard = ["??", "S1", "S2", "S3",
-                "S4", "S5", "S6", "S7", "S8", "S9", "S0"]
-
     # 确保 aob_code 是16进制字符串
     if all(c in "?0123456789abcdefABCDEF " for c in aob_code):
         # 去除空格
@@ -764,7 +762,7 @@ def check_aob_code(process_id: int, address: Union[str, int], aob_code: str, pm:
     for i in range(aob_code_len):
         real_byte = "{:02X}".format(real_code[i])
         aob_byte = aob_code[i*2:i*2+2].upper()
-        if aob_byte in wildcard:
+        if aob_byte in AOB_WILDCARD:
             continue
         if aob_byte != real_byte:
             LOG.debug(f"校验失败: 第{i+1}字节校验失败, 实际值{real_byte}, 预期值{aob_byte}")
