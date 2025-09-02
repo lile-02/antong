@@ -10,6 +10,8 @@ from app.utils import msg_bot
 
 import app.config as config
 
+from datetime import datetime
+
 
 class Log:
     def __init__(self, log_name="root"):
@@ -29,7 +31,12 @@ class Log:
         else:
             token = "emptyToken"
 
-        head = f" {token} "
+        now = datetime.now()
+        milliseconds = now.microsecond // 1000
+        formatted_time = now.strftime(
+            "%Y-%m-%d %H:%M:%S") + f",{milliseconds:03d}"
+
+        head = f"{formatted_time} - {self.logger.name} - {token} -"
         return head
 
     # BUG self.logger.name实际取到的东西有时候不正确
@@ -37,33 +44,33 @@ class Log:
     # TODO 另外报错的时候需要具体到哪一行报错，现在只会提示哪个函数报错
     def debug(self, msg, exc_info=False):
         if self._has_console:
-            print(self.logger.name + self.__build_head() + " DEBUG " + str(msg))
+            print(self.__build_head() + " DEBUG " + str(msg))
         self.logger.debug(msg=msg, exc_info=exc_info)
 
     def info(self, msg, exc_info=False):
         if self._has_console:
-            print(self.logger.name + self.__build_head() + " INFO " + str(msg))
+            print(self.__build_head() + " INFO " + str(msg))
         self.logger.info(msg, exc_info=exc_info)
 
     def warning(self, msg, exc_info=False):
         if self._has_console:
-            print(self.logger.name + self.__build_head() + " WARNING " + str(msg))
+            print(self.__build_head() + " WARNING " + str(msg))
         self.logger.warning(msg, exc_info=exc_info)
         # msg_bot.send_msg(self.logger.name+" WARNING " +
         # str(msg)+"\n"+traceback.format_exc())
 
     def error(self, msg, exc_info=False):
         if self._has_console:
-            print(self.logger.name+" ERROR " + str(msg))
+            print(self.__build_head()+" ERROR " + str(msg))
         self.logger.error(msg, exc_info=exc_info)
-        msg_bot.send_msg(self.logger.name + self.__build_head() + " ERROR " +
+        msg_bot.send_msg(self.__build_head() + " ERROR " +
                          str(msg)+"\n"+traceback.format_exc())
 
     def fatal(self, msg, exc_info=False):
         if self._has_console:
-            print(self.logger.name+" FATAL " + str(msg))
+            print(self.__build_head()+" FATAL " + str(msg))
         self.logger.fatal(msg, exc_info=exc_info)
-        msg_bot.send_msg_priority(self.logger.name + self.__build_head() + " FATAL " +
+        msg_bot.send_msg_priority(self.__build_head() + " FATAL " +
                                   str(msg)+"\n"+traceback.format_exc())
 
 
