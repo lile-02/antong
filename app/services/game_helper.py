@@ -3,6 +3,7 @@ import struct
 from app.utils import type_analysis
 from app.utils.log import LOG, log_decorator
 from app.models.game_helper import *
+from app.config import AOB_WILDCARD
 
 import app.utils.memory as memory
 import app.utils.injection as injection
@@ -46,7 +47,7 @@ def __get_or_set_process_memory_range(process_id: int, reg: dict) -> list:
 @log_decorator(__name__)
 def __get_restore_code(modifier: ModeInjection, reg: dict, process_id: int, pm: pymem.Pymem = None) -> None:
     """处理还原码
-    还原码一定是校验码的连续子序列
+    还原码一定是校验码的连续子序列，因此校验码可以用来校验 还原码 的合法性。
 
     Args:
 
@@ -85,7 +86,7 @@ def __get_restore_code(modifier: ModeInjection, reg: dict, process_id: int, pm: 
                 raise AobError("reg的injection_point未找到")
             restore_code = memory.get_memory_value(
                 process_id,
-                reg["injection_point"],  # TODO 按理说这里应该抽象出一个校验函数，这样上面的检定就不用写了
+                reg["injection_point"],
                 "bytes",
                 restore_code_len,
                 pm=pm)
@@ -234,7 +235,7 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
     try:
         pm = pymem.Pymem(process_id)
         LOG.debug(f"pymem实例（pid={process_id}）创建成功")
-    except:
+    except Exception as e:
         respond.code = 400
         respond.msg = "pymem实例创建失败"
         return respond
@@ -277,14 +278,17 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
                     # 这可能是游戏被注入过，然后程序崩溃被重新拉起来了，导致注册表记录丢失。
                     # 直接还原注入点
                     LOG.warning(f"尝试还原注入点修复")
-                    # 目前对于含有 ?? 的修不了。因为第一次aob就校验不过时， restore_code 还没生成。
-                    # 但是，如果有 ?? 的
-                    if "??" in modifier.aob_code:
-                        raise AobError("修复失败：aob_code含有??，无法修复")
+                    # 目前对于含有 通配符 的修不了。因为第一次aob就校验不过时， restore_code 还没生成。
+                    for i in AOB_WILDCARD:
+                        if i in modifier.aob_code:
+                            raise AobError(f"修复失败：aob_code含有通配符 {i}")
                     else:
                         __mode_restore(False)
             except Exception as e:
-                pass
+                LOG.error(f"aob_code验证失败，修复失败：{e}")
+                respond.code = 400
+                respond.msg = str(e)
+                return respond
 
     if reg.get("status") is None and not is_fixed:
         reg["status"] = 0  # 0是当前的状态为“还原”

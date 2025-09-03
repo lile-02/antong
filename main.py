@@ -2,21 +2,21 @@ from app.utils.log import LOG
 try:
     from fastapi import FastAPI, Request
     from fastapi.responses import Response
-    import json
-
-    import fastapi_cdn_host
-    import signal
 
     from app.utils.debug_handlers import register_global_handlers
+
     from app.hello import router as hello_router
 
     import app.utils.msg_bot as msg_bot
-
     import app.routes as routes
 
     import sys
     import traceback
     import uvicorn
+    import json
+    import fastapi_cdn_host
+    import signal
+    import argparse
 except Exception as e:
     import traceback
     LOG.error(f"Error: {e}", exc_info=True)
@@ -105,6 +105,13 @@ def handle_signal(signum, *args):
     exit(0)
 
 
+def validate_port(value):
+    port = int(value)
+    if 1 <= port <= 65535:
+        return port
+    raise argparse.ArgumentTypeError(f"无效端口号: {value} (必须为 1-65535)")
+
+
 sys.excepthook = handle_exception
 
 # 注册常见终止信号
@@ -112,15 +119,37 @@ signals = [signal.SIGTERM, signal.SIGINT, signal.SIGABRT, signal.SIGBREAK]
 for sig in signals:
     signal.signal(sig, handle_signal)
 
+parser = argparse.ArgumentParser(description='安通游戏助手')
+parser.add_argument(
+    "--host",
+    type=str,
+    default="127.0.0.1",
+    help="设置fastapi的IP地址"
+)
+parser.add_argument(
+    "--port",
+    type=validate_port,
+    default=8906,
+    help="设置fastapi的监听端口号 (1-65535)"
+)
+parser.add_argument(
+    "--log_level",
+    type=str,
+    default="debug",
+    help="设置日志级别 (debug/info/warning/error/fatal)"
+)
+
+args = parser.parse_args()
+
 
 def main():
     LOG.debug("主程序启动")
 
     try:
         uvicorn.run(app,
-                    host="127.0.0.1",
-                    port=8906,
-                    log_level="debug",
+                    host=args.host,
+                    port=args.port,
+                    log_level=args.log_level,
                     log_config={
                         "version": 1,
                         "disable_existing_loggers": False,

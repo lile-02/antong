@@ -1,5 +1,4 @@
 from fastapi import APIRouter, HTTPException
-from sympy import E
 
 import app.utils.memory as memory
 
@@ -24,6 +23,7 @@ def code_injection(request: GamehelperRequest):
     # BUG 由于缺少中间件，对输入判断比较严格
     接收游戏修改请求，并根据配置分发到相应的服务。
     """
+    LOG.debug(f"接收到的请求体：\n{request.json()}")
 
     respond = GamehelperRespond(
         code=500, id=request.id, msg="Internal Server Error", state=-1)
@@ -33,7 +33,7 @@ def code_injection(request: GamehelperRequest):
     try:
         # --- 配置查找阶段 ---
         if config.TRANS_PARAM.get(request.token) is None:
-            """ 
+            """
             # FIXME
             如果没找到token，除了抛出异常外，还应该尝试从整个配置中查找这个修改项。
             因为有一种可能，这次游戏收到了透传，但是token发错了，导致不匹配。
@@ -43,9 +43,6 @@ def code_injection(request: GamehelperRequest):
             # # if request.token == 'default':
             try:
                 LOG.warning(f"兼容旧配置模式")
-                if request.process_id == 0:
-                    request.process_id = memory.get_process_id(
-                        request.process_name)
 
                 # 尝试两种验证模式
                 modifier_config = ModeInjection.model_validate(
@@ -70,6 +67,14 @@ def code_injection(request: GamehelperRequest):
 
             modifier_config: dict = gamehelper_config.get(
                 "modifications").get(request.id)
+            if request.process_id == 0:
+                LOG.debug(f"传入进程ID异常，尝试自动获取进程ID")
+                try:
+                    request.process_id = memory.get_process_id(
+                        gamehelper_config.get("process_name"))
+                except Exception as e:
+                    raise HTTPException(
+                        status_code=500, detail=f"Failed to get process id: {str(e)}")
 
         if not modifier_config:
             raise HTTPException(
