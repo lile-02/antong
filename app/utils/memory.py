@@ -205,6 +205,8 @@ def get_process_id(process_name):
     """
     获取进程id
 
+    BUG 如果有多个同名进程怎么处理？
+
     Args:
         process_name(str): 进程名
 

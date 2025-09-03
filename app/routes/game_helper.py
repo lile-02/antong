@@ -1,3 +1,5 @@
+import copy
+
 from fastapi import APIRouter, HTTPException
 
 import app.utils.memory as memory
@@ -23,7 +25,7 @@ def code_injection(request: GamehelperRequest):
     # BUG 由于缺少中间件，对输入判断比较严格
     接收游戏修改请求，并根据配置分发到相应的服务。
     """
-    LOG.debug(f"接收到的请求体：\n{request.json()}")
+    LOG.debug(f"接收到的请求体：\n{request.model_dump_json()}")
 
     respond = GamehelperRespond(
         code=500, id=request.id, msg="Internal Server Error", state=-1)
@@ -87,7 +89,10 @@ def code_injection(request: GamehelperRequest):
             LOG.warning(f"{request.id} 缺少 mode 字段，将使用默认值 1")
             modifier_config["mode"] = 1  # INFO 这是为了兼容旧版的配置，不可以删除
 
-        # modifier_obj: ModeInjection | ModeMemoryOperation
+        # 判断是不是字典类型，就能确定是不是第一次启用这个修改项。
+        # 这是因为启用修改项会把这个修改项给实例化成数据模型，并覆写回去。
+        flag_first_time = isinstance(modifier_config, dict)
+
         # 将修改项实例化为一个具体的对象
         match modifier_config["mode"]:
             case 1:  # 代码注入模式
@@ -96,7 +101,7 @@ def code_injection(request: GamehelperRequest):
                 modifier_obj = ModeMemoryOperation.model_validate(
                     modifier_config)
             case 3:  # TODO 复合模式(一次执行多个修改项)
-                pass
+                modifier_obj = ModeComposite.model_validate(modifier_config)
             case _:
                 raise HTTPException(
                     status_code=422, detail=f"Invalid mode: {modifier_config.get('mode')}")
@@ -116,18 +121,22 @@ def code_injection(request: GamehelperRequest):
                     status_code=422, detail=f"Invalid bit: {gamehelper_config['bit']}")
         else:
             bit_64 = True if request.bit == "64" else False
+
         # --- 业务逻辑分发阶段 ---
-            LOG.debug(
-                f"id调度请求: {request.id} . 模式: {modifier_config['mode']}")
+        LOG.debug(
+            f"id调度请求: {request.id} . 模式: {modifier_config['mode']}")
 
-        if isinstance(modifier_obj, ModeInjection):
-
-            game_helper.code_injection(
-                request.process_id, modifier_obj, respond, bit_64)
-
-        elif isinstance(modifier_obj, ModeMemoryOperation):
-            game_helper.memory_modify(
-                request.process_id, modifier_obj, respond, bit_64)
+        match modifier_obj.mode:
+            case 1:  # 代码注入模式
+                game_helper.code_injection(
+                    request.process_id, modifier_obj, respond, bit_64)
+            case 2:  # 内存修改模式
+                game_helper.memory_modify(
+                    request.process_id, modifier_obj, respond, bit_64)
+            case 3:  # 复合模式(一次执行多个修改项)
+                pass
+                # for sub_modifier in modifier_obj.modifier_array:
+                #     sub_request = copy.deepcopy(request)
 
     # Pydantic 验证失败会触发这个
     except ValueError as e:

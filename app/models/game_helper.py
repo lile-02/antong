@@ -39,6 +39,11 @@ class GamehelperBaseModifier(BaseModel, GamehelperDictParent):
     "模式：1:注入/还原模式; 2:内存操作模式"
     """
 
+    reg: dict = Field(
+        description="注册表，用于存储此修改项相关信息",
+        default={}
+    )
+
 
 class GamehelperRequest(GamehelperBaseModifier):  # 基础路由
 
@@ -158,11 +163,6 @@ class ModeInjection(GamehelperBaseModifier):
     restore_code: list[str] = Field(
         description="还原的汇编码或机器码，一条指令为一个元素,同injection_code")
 
-    reg: dict = Field(
-        description="注册表，用于存储此修改项相关信息",
-        default={}
-    )
-
 
 class ModeMemoryOperation(GamehelperBaseModifier):
     base_module: str = Field(
@@ -205,14 +205,13 @@ class ModeMemoryOperation(GamehelperBaseModifier):
         exampless=[False],
         default=False)
 
-    reg: dict = Field(
-        description="注册表，用于存储此修改项相关信息",
-        default={}
-    )
-
 
 class ModeComposite(GamehelperBaseModifier):
-    pass
+    modifier_array: list[str] = Field(
+        description="修改器数组，用于组合多个修改器",
+        examples=[
+            ["指针_无限生命", "无限生命"]
+        ])
 
 
 class GamehelperRespond(BaseModel):

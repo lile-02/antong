@@ -112,13 +112,14 @@ def validate_port(value):
     raise argparse.ArgumentTypeError(f"无效端口号: {value} (必须为 1-65535)")
 
 
+LOG.debug("注册常见终止信号")
 sys.excepthook = handle_exception
-
-# 注册常见终止信号
 signals = [signal.SIGTERM, signal.SIGINT, signal.SIGABRT, signal.SIGBREAK]
 for sig in signals:
     signal.signal(sig, handle_signal)
 
+LOG.debug("注册启动参数解析器")
+# BUG 如果遇到未知参数，程序会崩溃，并且不会被计入报错
 parser = argparse.ArgumentParser(description='安通游戏助手')
 parser.add_argument(
     "--host",

@@ -3,7 +3,11 @@ from pydantic import BaseModel, Field, field_validator
 import json
 
 
-class TransParamParent(BaseModel):  # 父类
+class TransParamDictParent(BaseModel):
+    '''
+    透传参数的字典父类
+    用于实现类似字典的操作
+    '''
     class Config:
         extra = "allow"
 
@@ -34,7 +38,7 @@ class TransParamResponse(BaseModel):
         default=None)
 
 
-class TransParam(TransParamParent):
+class TransParam(TransParamDictParent):
     token: str = Field(description="用户token")
     gamehelper_config: Optional[Union[Dict[str, Any], str]] = Field(
         description="游戏助手配置信息",
