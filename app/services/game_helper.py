@@ -3,6 +3,7 @@ import struct
 from app.utils import type_analysis
 from app.utils.log import LOG, log_decorator
 from app.models.game_helper import *
+from app.exceptions import AobError
 from app.config import AOB_WILDCARD
 
 import app.utils.memory as memory
@@ -12,10 +13,6 @@ import app.utils.compilation as compilation
 import pymem
 
 LOG.debug("game_helper 服务导入初始化")
-
-
-class AobError(Exception):
-    pass
 
 
 @log_decorator(__name__)
