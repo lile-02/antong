@@ -1,6 +1,6 @@
 import struct
 
-from app.utils import type_analysis
+# from app.utils import type_analysis
 from app.utils.log import LOG, log_decorator
 from app.models.game_helper import *
 from app.exceptions import AobError

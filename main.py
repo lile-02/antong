@@ -1,7 +1,8 @@
 from app.utils.log import LOG
+import sys
 try:
     from fastapi import FastAPI, Request
-    from fastapi.responses import Response
+    # from fastapi.responses import Response
 
     from app.utils.debug_handlers import register_global_handlers
 
@@ -10,7 +11,6 @@ try:
     import app.utils.msg_bot as msg_bot
     import app.routes as routes
 
-    import sys
     import traceback
     import uvicorn
     import json

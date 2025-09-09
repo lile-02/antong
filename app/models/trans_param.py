@@ -40,7 +40,7 @@ class TransParamResponse(BaseModel):
 
 class TransParam(TransParamDictParent):
     token: str = Field(description="用户token")
-    gamehelper_config: Optional[Union[Dict[str, Any], str]] = Field(
+    gamehelper_config: Optional[Union[Dict[str, Any], str]] = Field(  # fxxk 为什么会有可能是 str 类型？？？
         description="游戏助手配置信息",
         default=None
     )

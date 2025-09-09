@@ -30,19 +30,50 @@ class GamehelperBaseModifier(BaseModel, GamehelperDictParent):
     """
     所有修改器配置的通用基类。
     所有修改器通用的字段都应该定义在这里。
+    主要分为三类：
+        无前缀 - 后端字段
+        client_ - 前端字段
+        admin_ - 后台字段
+    各类字段严格隔离，功能单一。
     """
 
+    """
+    INFO 无前缀的是后端字段
+    """
+
+    # 模式：1:注入/还原模式; 2:内存操作模式"
     mode: Optional[int] = Field(
         default=None,
         description="用于识别和管理修改器状态的通用模式字段")
-    """
-    "模式：1:注入/还原模式; 2:内存操作模式"
-    """
 
     reg: dict = Field(
         description="注册表，用于存储此修改项相关信息",
         default={}
     )
+
+    """
+    INFO 以下这些字段去除 client_ 就是3A那边(前端)的真实字段
+    
+    以后有其他公司的话，就和他们统一用client_开头的字段名，这样能区分开来哪些是前端用到的，哪些是后端用到的。
+    """
+    client_name: str = Field(
+        description="前端专用名称字段",
+        examples=["锁定太阳"],
+        default=None)
+
+    client_at_gameId: str = Field(
+        description="安通游戏ID。用于告诉前端，这是哪个游戏的修改器",
+        examples=["123456"],
+        default=None)
+
+    """
+    INFO 以下这些字段是后台数据库做参考用的字段，前端不用管，后端也不用管。
+    """
+
+    admin_version: str = Field(
+        description="(仅供前端，后端不实际使用字段)修改器版本号，通常和游戏版本一致",
+        examples=["1.0.0"],
+        default=None)
 
 
 class GamehelperRequest(GamehelperBaseModifier):  # 基础路由
