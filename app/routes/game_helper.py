@@ -134,9 +134,40 @@ def code_injection(request: GamehelperRequest):
                 game_helper.memory_modify(
                     request.process_id, modifier_obj, respond, bit_64)
             case 3:  # 复合模式(一次执行多个修改项)
-                pass
-                # for sub_modifier in modifier_obj.modifier_array:
-                #     sub_request = copy.deepcopy(request)
+                fail_count_list = []
+                state_list = []
+                for i in range(len(modifier_obj.modifier_array)):
+                    sub_modifier = modifier_obj.modifier_array[i]
+                    sub_request = copy.deepcopy(request)
+                    sub_request.id = sub_modifier
+                    sub_respond = code_injection(sub_request)
+                    if sub_respond.code != 200:
+                        fail_count_list.append(i)
+
+                    state_list.append(sub_respond.state)
+
+                if fail_count_list:
+                    respond.code = 400
+                    for i in fail_count_list:
+                        i = modifier_obj.modifier_array[i]
+                    respond.msg = f"部分修改项失败: {fail_count_list}"
+                else:
+                    respond.code = 200
+                    respond.msg = "复合模式 All modifications succeeded."
+
+                    # 检定全0或全1，表示全部开启或全部关闭，如果参差不齐，就说明有问题
+                    if state_list.count(1) == len(state_list):
+                        respond.state = 1
+                    elif state_list.count(0) == len(state_list):
+                        respond.state = 0
+                    else:
+                        respond.code = 400
+                        respond.msg = "复合模式部分修改项状态不一致"
+                        respond.state = -1
+
+            case _:
+                raise HTTPException(
+                    status_code=422, detail=f"Invalid mode: {modifier_obj.mode}")
 
     # Pydantic 验证失败会触发这个
     except ValueError as e:

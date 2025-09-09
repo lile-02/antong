@@ -100,7 +100,7 @@ class GamehelperRequest(GamehelperBaseModifier):  # 基础路由
         default="64")
 
     mode: int = Field(
-        description="模式：1:注入/还原模式; 2:内存操作模式",
+        description="模式：1:注入/还原模式; 2:内存操作模式; 3:复合模式",
         examples=[1],
         default=1)
 
@@ -171,7 +171,9 @@ class GamehelperRequest(GamehelperBaseModifier):  # 基础路由
 
 
 class ModeInjection(GamehelperBaseModifier):
-
+    """
+    注入模式
+    """
     module: str = Field(
         description="注入点所在的模块名",
         examples=["PlantsVsZombies.exe"])
@@ -197,6 +199,9 @@ class ModeInjection(GamehelperBaseModifier):
 
 
 class ModeMemoryOperation(GamehelperBaseModifier):
+    """
+    内存操作模式
+    """
     base_module: str = Field(
         description="内存操作的基指针所在的模块",
         examples=["PlantsVsZombies.exe"])
@@ -239,6 +244,9 @@ class ModeMemoryOperation(GamehelperBaseModifier):
 
 
 class ModeComposite(GamehelperBaseModifier):
+    """
+    复合模式，用于组合多个修改器
+    """
     modifier_array: list[str] = Field(
         description="修改器数组，用于组合多个修改器",
         examples=[
