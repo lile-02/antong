@@ -53,7 +53,7 @@ class GamehelperBaseModifier(BaseModel, GamehelperDictParent):
 
     """
     INFO 以下这些字段去除 client_ 就是3A那边(前端)的真实字段
-    
+
     以后有其他公司的话，就和他们统一用client_开头的字段名，这样能区分开来哪些是前端用到的，哪些是后端用到的。
     """
     client_name: str = Field(
@@ -85,14 +85,15 @@ class GamehelperRequest(GamehelperBaseModifier):  # 基础路由
         description="修改项外部关联ID：（实际使用md5，这里简化）（组内）唯一标识符",
         examples=["lock_sun_999"])
 
-    process_id: int = Field(
-        description="进程ID",
-        exampless=[1234],
-        default=0)
-
     # # 不实际使用，实则写在后台配置文件。
 
     # INFO 这下面一团可能是屎山，因为在上面已经定义了 extra 扩展
+
+    process_id: int = Field(
+        description="(停用)进程ID",
+        exampless=[1234],
+        default=0)
+
     bit: str = Field(
         description="进程位数",
         examples=["64"],
@@ -241,7 +242,7 @@ class ModeComposite(GamehelperBaseModifier):
     modifier_array: list[str] = Field(
         description="修改器数组，用于组合多个修改器",
         examples=[
-            ["指针_无限生命", "无限生命"]
+            ["id_ptr_unlimited_life", "id_unlimited_life"]
         ])
 
 
