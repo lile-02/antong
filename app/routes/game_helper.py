@@ -174,21 +174,27 @@ def code_injection(request: GamehelperRequest):
         LOG.error(f"Validation failed for request {request.id} : {e}")
         # FastAPI 会自动处理 Pydantic 的 ValidationError，通常无需手动捕获
         # 这里只为记录日志，然后重新抛出为 HTTP 异常
-        raise HTTPException(status_code=422, detail=str(e))
+        # raise HTTPException(status_code=422, detail=str(e))
+        respond.code = 422
+        respond.msg = str(e)
 
     # 捕获我们自己抛出的 HTTP 异常（如 404 Not Found）
     except HTTPException as e:
         LOG.error(f"HTTPException occurred: {e}")
         # 直接向上抛出，让 FastAPI 处理
-        raise e
+        # raise e
+        respond.code = e.status_code
+        respond.msg = e.detail
 
     # 捕获所有其他意外错误
     except Exception as e:
         LOG.error(
             f"An unexpected error occurred while processing id '{request.id}': {e}", exc_info=True)
         # 返回一个通用的服务器错误响应
-        raise HTTPException(
-            status_code=500, detail="An internal server error occurred.")
+        # raise HTTPException(
+        #     status_code=500, detail="An internal server error occurred.")
+        respond.code = 500
+        respond.msg = "An internal server error occurred."
 
     return respond
 

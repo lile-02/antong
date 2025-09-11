@@ -40,14 +40,14 @@ class GamehelperBaseModifier(BaseModel, GamecutterDictParent):
     # agent
     agent_save_slot: dict = Field(
         description="使用的存档槽位",
-        examples=[{"源存档路径1": "目标存档路径1", "源存档路径2": "目标存档路径2"}]
+        examples=[{"源存档路径1": "目标存档路径1", "源存档路径2": "目标存档路径2"}],
+        default=None
     )
 
 
-class GamecutterRequest(GamehelperBaseModifier):
+class GamecutterRequest(BaseModel, GamecutterDictParent):
     token: str = Field(
-        description="用户token，设置默认default是为了兼容一些情况",
-        default="default")
+        description="用户token")
     id: str = Field(
         description="具体切片情景外部关联ID：（实际使用md5，这里简化）（组内）唯一标识符",
         examples=["pvz_level_10"])

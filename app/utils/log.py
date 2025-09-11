@@ -94,7 +94,7 @@ else:
 log_dir = os.path.join(log_dir, "log")
 os.makedirs(log_dir, exist_ok=True)
 LOG_PATH = os.path.join(log_dir, f"{time_now}.log")
-LOG_LEVEL = "DEBUG"
+LOG_LEVEL = "DEBUG"  # BUG 这里应该是程序启动参数指定的日志等级，而不是写死的
 logging.basicConfig(filename=LOG_PATH,
                     filemode='a',
                     format='%(asctime)s.%(msecs)03d - %(name)s - %(levelname)s - %(message)s',
@@ -113,7 +113,7 @@ LOG.debug(f'''客服丰川祥子很不高兴为您服务。
          日志路径：{LOG_PATH}
          日志等级：{LOG_LEVEL}
          
-         程序版本：1.0.4
+         程序版本：1.0.5
          ''')
 LOG.debug("日志模块正常导入")
 
