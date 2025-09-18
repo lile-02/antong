@@ -5,6 +5,7 @@ from app.models.trans_param import TransParam
 import app.config as config
 
 import app.services.game_cutter as game_cutter
+import app.config as config
 
 from fastapi import APIRouter, HTTPException, BackgroundTasks
 
@@ -16,18 +17,37 @@ LOG.debug("game_cutter 路由初始化")
 router = APIRouter(prefix="/game_cutter", tags=["game_cutter"])
 
 
-@log_decorator("routes.game_cutter")
-@router.post("/begin_game_cut")
+@log_decorator(__name__)
+@router.post("/game_cutter_interupt")
+async def game_cutter_interupt():
+    if not config.GAME_CUTTER_RUNNING:
+        config.GAME_CUTTER_INTERRUPT = False
+        return {"code": 400, "msg": "游戏切片未开始"}
+    if config.GAME_CUTTER_INTERRUPT:
+        return {"code": 400, "msg": "正在进行一个游戏切片中断"}
+    config.GAME_CUTTER_INTERRUPT = True
+
+    return {
+        "code": 202,
+        "msg": "游戏切片开始中断"
+    }
+
+
+@log_decorator(__name__)
+@router.post("/begin_game_cut", response_model=GameCutterModelResp)
 async def begin_game_cut(
     request: GamecutterRequest,
-    background_tasks: BackgroundTasks
+    background_tasks: BackgroundTasks,
 ):
+    respond: GameCutterModelResp = GameCutterModelResp()
+    respond.code = 520
+    respond.msg = "未知错误"
     # 验证token有效性
     if config.TRANS_PARAM.get(request.token) is None:
         raise HTTPException(status_code=400, detail="Invalid token")
 
     trans: TransParam = config.TRANS_PARAM[request.token]
-    if trans.gamehelper_config is None:
+    if trans.gamecutter_config is None:
         raise HTTPException(
             status_code=404,
             detail=f"No gamehelper_config found for token '{request.token}'."
@@ -35,13 +55,17 @@ async def begin_game_cut(
 
     # 获取游戏配置
     gamecutter_config: dict = trans.gamecutter_config
+    LOG.debug(f"取得游戏切片完整配置: {gamecutter_config}")
     gamecutter = gamecutter_config.get("cutter_segment").get(request.id)
+    LOG.debug(f"取得游戏切片单项配置: {gamecutter}")
     if gamecutter is None:
         raise HTTPException(
             status_code=404,
             detail=f"No gamecutter found for id '{request.id}'."
         )
 
+    gamecutter["process_name"] = gamecutter_config.get("process_name")
+    LOG.debug(f"取得process_name:{gamecutter["process_name"]}")
     gamecutter_obj = GameCutterModel.model_validate(gamecutter)
 
     # 添加后台任务
@@ -53,18 +77,17 @@ async def begin_game_cut(
     )
 
     # 立即返回响应
-    return {
-        "code": 202,
-        "msg": "任务已开始处理",
-        "callback_url": request.callback_url
-    }
+    respond.code = 202
+    respond.msg = "任务已开始处理（不一定能成功完成）"
+    return respond
 
 
 async def execute_game_cut(gamecutter_obj: GameCutterModel, callback_url: str, token: str):
     """后台执行函数"""
     try:
         # 执行耗时操作
-        result = game_cutter.begin_game_cut(gamecutter_obj)
+        respond = GameCutterModelResp()
+        result = game_cutter.begin_game_cut(gamecutter_obj, respond)
 
         # 如果有回调URL，发送完成通知
         if callback_url:

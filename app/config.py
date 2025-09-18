@@ -12,10 +12,13 @@ DEBUG = True
 # 因此，需要新增一个
 TRANS_PARAM_RAW: dict = {}  # 原始的收到的透传参数
 # 将上面那个挪到下面那个，这样需要初始化的时候，旧重新覆写一次就好了。
-TRANS_PARAM: dict = {}  # 收到的透传参数
+TRANS_PARAM: dict = {}
+'''收到的透传参数'''
 
-# 上一次收到的透传参数,实际并不是dict 而是TransParam对象，但是这个对象实现了dict相关的方法，因此可以直接用dict的语法操作
 LAST_TRANS_PARAM: dict = {}
+'''
+上一次收到的透传参数,实际并不是dict 而是TransParam对象，但是这个对象实现了dict相关的方法，因此可以直接用dict的语法操作
+'''
 
 MSG_BOT_WEBHOOK_LOW_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e7165c4e-35d2-4e6c-a630-1f37c4403610'
 MSG_BOT_WEBHOOK_HIGH_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e42438bf-85c5-4b1d-a3e5-2ccdcb318d3e'
@@ -23,6 +26,17 @@ MSG_BOT_WEBHOOK_HIGH_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e4
 AOB_WILDCARD = ["??", "S1", "S2", "S3",
                 "S4", "S5", "S6", "S7",
                 "S8", "S9", "S0"]
+
+
+GAME_CUTTER_RUNNING = False
+'''
+游戏切片状态标记位
+'''
+
+GAME_CUTTER_INTERRUPT = False
+'''
+游戏切片强制中断标记位
+'''
 
 # GAME_HELPER_CHANGE_DICT = {}
 '''

@@ -10,7 +10,6 @@ import app.utils.folder_operations as folder_ops
 import app.utils.file_operations as file_ops
 import app.utils.msg_bot as msg_bot
 
-
 import time
 import sys
 import os
@@ -79,6 +78,9 @@ def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
     else:
         model_file = model_file[0]
 
+    # 标志位置1
+    config.GAME_CUTTER_RUNNING = True
+
     # 初始化识别器
     recognizer = ImageRecognizer(model_file)
     # 初始化输入模拟器
@@ -89,6 +91,15 @@ def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
     screenshot_count = 0  # 截图计数
     screenshot_count_max = item.timeout / screenshot_delay  # 最大截图计数
     while screenshot_count < screenshot_count_max:
+        # 判断是否需要中断
+        if config.GAME_CUTTER_INTERRUPT:
+            config.GAME_CUTTER_RUNNING = False
+            config.GAME_CUTTER_INTERRUPT = False
+            respond.code = 400
+            respond.msg = f"第{screenshot_count}次之前，被调用中断了接口，提前终止。"
+            respond.perpare = False
+            return respond
+
         screenshot_count += 1
         LOG.debug(f"第{screenshot_count}次推理")
 
@@ -128,11 +139,14 @@ def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
             LOG.debug(f"未捕获到的标签{result}，跳过")
 
     if screenshot_count >= screenshot_count_max:
+        config.GAME_CUTTER_RUNNING = False
         respond.code = 408
         respond.msg = f"超时，截图{screenshot_count_max}次仍未完成任务"
         respond.perpare = False
         return respond
 
+    LOG.debug("游戏切片任务完成")
+    config.GAME_CUTTER_RUNNING = False
     respond.code = 200
     respond.msg = "OK"
     respond.perpare = True
