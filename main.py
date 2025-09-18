@@ -73,7 +73,7 @@ except Exception as e:
 
 @app.get("/")
 def root():
-    return {"message": "Hello World"}
+    return {"msg": "Hello World"}
 
 
 def handle_exception(exc_type, exc_value, exc_traceback):

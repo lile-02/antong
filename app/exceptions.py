@@ -29,13 +29,13 @@ from datetime import datetime
 class AppBaseError(Exception):
     '''基础异常基类'''
 
-    def __init__(self, message, error_code=None):
-        self.message = message
+    def __init__(self, msg, error_code=None):
+        self.msg = msg
         self.error_code = error_code
-        super().__init__(message)
+        super().__init__(msg)
 
     def __str__(self):
-        return f"[错误代码 {self.error_code}] {self.message}" if self.error_code else self.message
+        return f"[错误代码 {self.error_code}] {self.msg}" if self.error_code else self.msg
 
     def get_details(self):
         """获取结构化错误信息
@@ -44,7 +44,7 @@ class AppBaseError(Exception):
         """
         return {
             "error_code": self.error_code,
-            "message": self.message,
+            "msg": self.msg,
             "timestamp": datetime.now().isoformat()
         }
 
@@ -52,8 +52,8 @@ class AppBaseError(Exception):
 class AobError(AppBaseError):
     '''Aob校验失败'''
 
-    def __init__(self, message):
-        super().__init__(message, error_code=-1)
+    def __init__(self, msg):
+        super().__init__(msg, error_code=-1)
 
     def get_details(self):
         details = super().get_details()
@@ -63,8 +63,19 @@ class AobError(AppBaseError):
 class TransParamInitError(AppBaseError):
     '''透传参数初始化失败'''
 
-    def __init__(self, message):
-        super().__init__(message, error_code=-1)
+    def __init__(self, msg):
+        super().__init__(msg, error_code=-1)
+
+    def get_details(self):
+        details = super().get_details()
+        return details
+
+
+class PtrError(AppBaseError):
+    '''指针错误'''
+
+    def __init__(self, msg):
+        super().__init__(msg, error_code=-1)
 
     def get_details(self):
         details = super().get_details()

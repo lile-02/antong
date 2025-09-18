@@ -26,7 +26,7 @@ def welcome_page():
 @router.get("/welcome/json")
 def welcome_json():
     return {
-        "message": "欢迎使用本系统",
+        "msg": "欢迎使用本系统",
         "version": "1.0.0",
         "links": {
             "接口文档": "/redoc"
