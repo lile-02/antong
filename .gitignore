@@ -28,3 +28,4 @@ cache
 routines/game_helper/cheat_list
 tools/ce_script_parser/input
 tools/ce_script_parser/output
+app/models/recognizer_model
