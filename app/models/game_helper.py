@@ -1,13 +1,14 @@
-from typing import Any, Optional, Union
-from pydantic import BaseModel, Field
+from typing import Any, Optional, Union, Dict
+from pydantic import BaseModel, Field, PrivateAttr
 
+from app.docs import Docstrings
 from app.utils.log import LOG
 
 LOG.debug("game_helper 数据模型导入")
 
 
 class GamehelperDictParent():
-    """
+    """ # fxxk 为什么要单独写那些方法？而不是直接继承Dict类？
     字典父类，用于实现类似字典的操作
     """
     class Config:
@@ -27,15 +28,10 @@ class GamehelperDictParent():
 
 
 class GamehelperBaseModifier(BaseModel, GamehelperDictParent):
+    """ 游戏配置的基类
+    完整文档请参考 `docs.Docstrings.GAMEXXX_BASE_MODIFIER`
     """
-    所有修改器配置的通用基类。
-    所有修改器通用的字段都应该定义在这里。
-    主要分为三类：
-        无前缀 - 后端字段
-        client_ - 前端字段
-        admin_ - 后台字段
-    各类字段严格隔离，功能单一。
-    """
+    __doc__ = Docstrings.GAMEXXX_BASE_MODIFIER
 
     """
     INFO 无前缀的是后端字段
@@ -67,7 +63,7 @@ class GamehelperBaseModifier(BaseModel, GamehelperDictParent):
         default=None)
 
     """
-    INFO 以下这些字段是后台数据库做参考用的字段，前端不用管，后端也不用管。
+    INFO 以下这些字段是后台数据库或agent做参考用的字段，前端不用管，后端也不用管。
     """
 
     admin_version: str = Field(
@@ -260,6 +256,91 @@ class GamehelperRespond(BaseModel):
     id: Optional[str] = Field(description="唯一标识符", default=None)
     state: int = Field(
         description="注入/还原状态，0:修改关闭;1:修改打开;-1:异常 \n 内存操作状态, 1:成功, -1:异常", default=-1)
+
+
+class PointerManager(BaseModel):
+    """
+    一个用于管理和动态分配内存指针的模型类。
+
+    它封装了指针集的基地址、已分配指针的偏移量，
+    以及动态分配新指针的逻辑。
+    """
+    # 定义一个常量，方便修改和理解
+    POINTER_SPACING: int = 64  # 64字节，避免缓存行伪共享
+
+    # --- 公开的模型字段 (会被序列化到JSON) ---
+    base_address: Optional[int] = Field(
+        default=None,
+        description="指针集的基地址。如果为None，则表示需要在使用时动态分配。"
+    )
+
+    ptrs: Dict[str, str] = Field(
+        default_factory=dict,
+        description="已分配指针的字典，格式为 { '指针名': '十六进制偏移量' }。"
+    )
+
+    # --- 内部状态 (不会被序列化) ---
+    # PrivateAttr 用于存储不会被Pydantic导出或验证的内部状态
+    _next_offset: int = PrivateAttr(default=0)
+
+    def model_post_init(self, __context) -> None:
+        """Pydantic v2 的初始化后钩子，用于设置内部状态。"""
+        # 如果ptrs非空，计算下一个可用偏移量，确保不会覆盖已有指针
+        if self.ptrs:
+            max_offset = 0
+            for offset_str in self.ptrs.values():
+                max_offset = max(max_offset, int(offset_str, 16))
+            # 设置为最大偏移量之后下一个对齐的位置
+            self._next_offset = (
+                max_offset // self.POINTER_SPACING + 1) * self.POINTER_SPACING
+
+    def get_runtime_address(self, ptr_name: str) -> Optional[int]:
+        """
+        获取一个已存在指针的运行时绝对地址。
+
+        Returns:
+            如果指针存在，返回其绝对地址 (整数)；否则返回 None。
+        """
+        if self.base_address is None:
+            raise ValueError("基地址尚未分配，无法计算运行时地址。")
+
+        offset_str = self.ptrs.get(ptr_name)
+        if offset_str is not None:
+            offset = int(offset_str, 16)
+            return self.base_address + offset
+        return None
+
+    def allocate_new_pointer(self, ptr_name: str) -> int:
+        """
+        为一个新的指针名分配地址并返回其运行时绝对地址。
+        """
+        if self.base_address is None:
+            raise ValueError("基地址尚未分配，无法分配新指针。")
+
+        if ptr_name in self.ptrs:
+            # 如果指针已存在，直接返回其地址，行为幂等
+            return self.get_runtime_address(ptr_name)
+
+        # 分配新地址
+        new_offset = self._next_offset
+        runtime_address = self.base_address + new_offset
+
+        # 更新状态
+        self.ptrs[ptr_name] = hex(new_offset)
+        self._next_offset += self.POINTER_SPACING
+
+        LOG.info(
+            f"已为 '{ptr_name}' 分配新偏移 {hex(new_offset)}，绝对地址: {hex(runtime_address)}")
+        return runtime_address
+
+    def get_or_allocate_address(self, ptr_name: str) -> int:
+        """
+        获取或分配一个指针的运行时绝对地址。这是最常用的公共方法。
+        """
+        address = self.get_runtime_address(ptr_name)
+        if address is not None:
+            return address
+        return self.allocate_new_pointer(ptr_name)
 
 
 LOG.debug("game_helper 数据模型导入成功")

@@ -25,7 +25,7 @@ def code_injection(request: GamehelperRequest):
     # BUG 由于缺少中间件，对输入判断比较严格
     接收游戏修改请求，并根据配置分发到相应的服务。
     """
-    LOG.debug(f"接收到的请求体：\n{request.model_dump_json()}")
+    # LOG.debug(f"接收到的请求体：\n{request.model_dump_json()}")
 
     respond = GamehelperRespond(
         code=500, id=request.id, msg="Internal Server Error", state=-1)
@@ -68,15 +68,18 @@ def code_injection(request: GamehelperRequest):
             gamehelper_config: dict = trans.gamehelper_config
 
             modifier_config: dict = gamehelper_config.get(
-                "modifications").get(request.id)
-            if request.process_id == 0:
-                LOG.debug(f"传入进程ID异常，尝试自动获取进程ID")
-                try:
-                    request.process_id = memory.get_process_id(
-                        gamehelper_config.get("process_name"))
-                except Exception as e:
-                    raise HTTPException(
-                        status_code=500, detail=f"Failed to get process id: {str(e)}")
+                "modifications").get(request.id)  # PERF  modifications 是写死的 ，应该考虑兼容性更好的方式
+            if modifier_config is None:
+                raise HTTPException(
+                    status_code=404, detail=f"ID {request.id} not found.")
+
+            LOG.debug(f"不管什么情况，每次都得尝试自动获取进程ID")
+            try:
+                request.process_id = memory.get_process_id(
+                    gamehelper_config.get("process_name"))
+            except Exception as e:
+                raise HTTPException(
+                    status_code=500, detail=f"Failed to get process id: {str(e)}")
 
         if not modifier_config:
             raise HTTPException(
@@ -126,48 +129,65 @@ def code_injection(request: GamehelperRequest):
         LOG.debug(
             f"id调度请求: {request.id} . 模式: {modifier_config['mode']}")
 
-        match modifier_obj.mode:
-            case 1:  # 代码注入模式
-                game_helper.code_injection(
-                    request.process_id, modifier_obj, respond, bit_64)
-            case 2:  # 内存修改模式
-                game_helper.memory_modify(
-                    request.process_id, modifier_obj, respond, bit_64)
-            case 3:  # 复合模式(一次执行多个修改项)
-                fail_count_list = []
-                state_list = []
-                for i in range(len(modifier_obj.modifier_array)):
-                    sub_modifier = modifier_obj.modifier_array[i]
-                    sub_request = copy.deepcopy(request)
-                    sub_request.id = sub_modifier
-                    sub_respond = code_injection(sub_request)
-                    if sub_respond.code != 200:
-                        fail_count_list.append(i)
+        # 如果没有 指针集，就注册一个
+        if gamehelper_config.get("ptr_dict") is None:
+            gamehelper_config["ptr_dict"] = {}
 
-                    state_list.append(sub_respond.state)
+        ptr_dict = gamehelper_config["ptr_dict"]
 
-                if fail_count_list:
-                    respond.code = 400
-                    for i in fail_count_list:
-                        i = modifier_obj.modifier_array[i]
-                    respond.msg = f"部分修改项失败: {fail_count_list}"
-                else:
-                    respond.code = 200
-                    respond.msg = "复合模式 All modifications succeeded."
+        mode_map = {
+            1: game_helper.code_injection,
+            2: game_helper.memory_modify,
+        }
+        func = mode_map.get(modifier_obj.mode)
 
-                    # 检定全0或全1，表示全部开启或全部关闭，如果参差不齐，就说明有问题
-                    if state_list.count(1) == len(state_list):
-                        respond.state = 1
-                    elif state_list.count(0) == len(state_list):
-                        respond.state = 0
-                    else:
+        if func is None:
+            match modifier_obj.mode:
+                case 3:  # 复合模式(一次执行多个修改项)
+                    fail_count_list = []
+                    state_list = []
+                    for i in range(len(modifier_obj.modifier_array)):
+                        sub_modifier = modifier_obj.modifier_array[i]
+                        sub_request = copy.deepcopy(request)
+                        sub_request.id = sub_modifier
+                        sub_respond = code_injection(sub_request)
+                        if sub_respond.code != 200:
+                            fail_count_list.append(i)
+
+                        state_list.append(sub_respond.state)
+
+                    if fail_count_list:
                         respond.code = 400
-                        respond.msg = "复合模式部分修改项状态不一致"
-                        respond.state = -1
+                        fail_count_list = [
+                            modifier_obj.modifier_array[x] for x in fail_count_list]
+                        respond.msg = f"部分修改项失败: {fail_count_list}"
+                    else:
+                        respond.code = 200
+                        respond.msg = "复合模式 All modifications succeeded."
 
-            case _:
-                raise HTTPException(
-                    status_code=422, detail=f"Invalid mode: {modifier_obj.mode}")
+                        # 检定全0或全1，表示全部开启或全部关闭，如果参差不齐，就说明有问题
+                        if state_list.count(1) == len(state_list):
+                            respond.state = 1
+                        elif state_list.count(0) == len(state_list):
+                            respond.state = 0
+                        else:
+                            respond.code = 400
+                            respond.msg = "复合模式部分修改项状态不一致"
+                            respond.state = -1
+
+                case _:
+                    raise HTTPException(
+                        status_code=422, detail=f"Invalid mode: {modifier_obj.mode}")
+
+        func(request.process_id, modifier_obj, respond, bit_64, ptr_dict)
+
+        # match modifier_obj.mode:
+        #     case 1:  # 代码注入模式
+        #         game_helper.code_injection(
+        #             request.process_id, modifier_obj, respond, bit_64, ptr_dict)
+        #     case 2:  # 内存修改模式
+        #         game_helper.memory_modify(
+        #             request.process_id, modifier_obj, respond, bit_64, ptr_dict)
 
     # Pydantic 验证失败会触发这个
     except ValueError as e:
@@ -197,6 +217,8 @@ def code_injection(request: GamehelperRequest):
         respond.msg = "An internal server error occurred."
 
     return respond
+
+# TODO 清理缓存的接口
 
 
 LOG.debug("game_helper 路由初始化完成")

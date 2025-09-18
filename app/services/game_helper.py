@@ -3,7 +3,7 @@ import struct
 # from app.utils import type_analysis
 from app.utils.log import LOG, log_decorator
 from app.models.game_helper import *
-from app.exceptions import AobError
+from app.exceptions import AobError, PtrError
 from app.config import AOB_WILDCARD
 
 import app.utils.memory as memory
@@ -11,6 +11,7 @@ import app.utils.injection as injection
 import app.utils.compilation as compilation
 
 import pymem
+import re
 
 LOG.debug("game_helper 服务导入初始化")
 
@@ -97,12 +98,75 @@ def __get_restore_code(modifier: ModeInjection, reg: dict, process_id: int, pm: 
     return restore_code
 
 
-# BUG 如果失败了不应该记录缓存
+@log_decorator(__name__)
+def __check_ptr_dict_advanced(string: str, pointer_manager: PointerManager, process_id: int, pm: pymem.Pymem = None) -> str:
+    """ # TODO 实际上注入点和跳回点也算两个特殊的指针，也可以计入pointer_manager
+    使用 PointerManager 对象处理字符串中的指针表达式。
+
+    Args:
+        string (str): 待处理字符串。
+        pointer_manager (PointerManager): 用于管理指针状态的实例。该对象会被就地修改。
+        process_id (int): 进程ID。
+        pm (pymem.Pymem): (可选) Pymem实例。
+
+    Returns:
+        str: 处理后的字符串。
+    """
+    if pm is None:
+        pm = pymem.Pymem(process_id)
+
+    # 如果 PointerManager 实例没有基地址，为其分配一个
+    if pointer_manager.base_address is None:
+        MEM_SIZE = 1024 * 1024  # 1MB
+        new_base = pm.allocate(MEM_SIZE)
+        pointer_manager.base_address = new_base
+        LOG.info(f"为 PointerManager 分配了新的基地址: {hex(new_base)}")
+
+    regular = r'ptr\[([^\]]+)\]'
+
+    def replacer(match: re.Match) -> str:
+        expression_str = match.group(1).strip()
+        try:
+            # 解析表达式
+            parts = re.split(r'([+-])', expression_str)
+            parts = [p.strip() for p in parts if p.strip()]
+
+            base_name = ""
+            expression_offset = 0
+
+            if len(parts) == 1:
+                base_name = parts[0]
+            elif len(parts) == 3:
+                part1, operator, part2 = parts
+                if part1.lower().startswith('0x'):
+                    offset_str, base_name = part1, part2
+                else:
+                    base_name, offset_str = part1, part2
+
+                offset_val = int(offset_str, 16)
+                expression_offset = offset_val if operator == '+' else -offset_val
+            else:
+                raise PtrError(f"指针表达式格式无法解析: '{expression_str}'")
+
+            # 使用 PointerManager 来获取或分配地址
+            ptr_runtime_address = pointer_manager.get_or_allocate_address(
+                base_name)
+
+            # 计算最终地址
+            final_address = ptr_runtime_address + expression_offset
+            return hex(final_address)
+
+        except Exception as e:
+            LOG.error(f"解析指针表达式 '{expression_str}' 时出错: {e}")
+            raise PtrError(f"无效的指针表达式: '{expression_str}'") from e
+
+    return re.sub(regular, replacer, string)
 
 
 @log_decorator(__name__)
 def code_injection(process_id: int, modifier: ModeInjection, respond: GamehelperRespond, bit_64: bool) -> GamehelperRespond:
-    """
+    """# BUG 如果失败了不应该记录缓存
+
     注入/还原代码
 
     Args:
@@ -159,6 +223,10 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
             # 重写跳转指令
             modifier.injection_code[-1] = f"jmp {injection_point + 5}"
 
+            for i in modifier.injection_code:
+                LOG.debug(f"解析指针: {i}")
+                __check_ptr_dict_advanced(i, ptr_manager, process_id, pm=pm)
+
             modifier.injection_code = compilation.merge_machine_code(
                 modifier.injection_code,
                 allocation_address[0]+injection_code_len - 5)
@@ -170,8 +238,6 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
 
         jump_code = [f"jmp {allocation_address[0]}"]
         jump_code = compilation.merge_machine_code(jump_code, injection_point)
-
-        #
 
         x = len(restore_code)-len(jump_code)  # 长度差值
         if x < 0:
@@ -237,19 +303,23 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
         respond.msg = "pymem实例创建失败"
         return respond
 
-    # 处理注入点，记录在注册id里
-    # 如果不存在address的记录，则尝试寻找
-
     # 获取进程的内存范围，计入注册表
     process_memory_range = __get_or_set_process_memory_range(process_id, reg)
 
+    # 处理注入点，记录在注册id里
+    # 如果不存在address的记录，则尝试寻找
     if reg.get("injection_point") is None:  # PERF 通过上面已经扫的地址计算偏移
         reg["injection_point"] = memory.get_module_base_address(
             process_id, modifier.module) + int(modifier.offset, 16)
     injection_point = reg["injection_point"]
 
+    if reg.get("ptr_manager") is None:
+        reg["ptr_manager"] = PointerManager()
+    ptr_manager = reg["ptr_manager"]
+
     try:
         # 这里不在乎他取到的 restore_code 是什么，只要能用就行，反正之后有校验环节
+        # ↑ BUG 逻辑还是有问题
         restore_code = __get_restore_code(modifier, reg, process_id, pm=pm)
     except AobError as e:
         respond.code = 400
@@ -280,6 +350,8 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
                         if i in modifier.aob_code:
                             raise AobError(f"修复失败：aob_code含有通配符 {i}")
                     else:
+                        # BUG 目前验证逻辑有错误，就算失败了也会直接改代码，这是因为restore_code 没有做值验证。
+                        # FIXME 应该判断是不是作为 jmp 指令，如果是jmp指令，则很有可能是被注入过，这时候就应该前往注入点，然后看看那边的码和我的注入码对不对
                         __mode_restore(False)
             except Exception as e:
                 LOG.error(f"aob_code验证失败，修复失败：{e}")
@@ -303,7 +375,7 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
 
 
 @log_decorator(__name__)
-def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: GamehelperRespond, bit_64: bool) -> GamehelperRespond:
+def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: GamehelperRespond, bit_64: bool, ptr_dict: dict) -> GamehelperRespond:
     '''
     修改内存数据
 
@@ -312,6 +384,7 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
         modifer (ModeMemoryOperation): 修改项实例
         respond (GamehelperRespond): 响应实例
         bit_64 (bool): 是否64位
+        ptr_dict (dict): 指针字典
 
     Returns:
         GamehelperRespond: 响应实例

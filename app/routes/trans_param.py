@@ -33,6 +33,7 @@ def transmission_parameters(request: TransParamRequest):
         # INFO 约定：收到透传，意味着一次新的游戏，因此要将旧的数据全部覆写。
         # 虽然，每次游戏的token都是不同的，理论上下面这行代码永远都不会真正实现
         # 但我也不知道这行代码是为了防什么的
+        # BUG 不应该太过依赖token，应该用别的东西来标识不同的游戏，token只是用来在日志里方便查阅的
         config.TRANS_PARAM[trans_param_obj.token] = trans_param_obj
 
         config.LAST_TRANS_PARAM = trans_param_obj
