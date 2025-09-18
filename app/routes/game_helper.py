@@ -178,8 +178,8 @@ def code_injection(request: GamehelperRequest):
                 case _:
                     raise HTTPException(
                         status_code=422, detail=f"Invalid mode: {modifier_obj.mode}")
-
-        func(request.process_id, modifier_obj, respond, bit_64, ptr_dict)
+        else:
+            func(request.process_id, modifier_obj, respond, bit_64)
 
         # match modifier_obj.mode:
         #     case 1:  # 代码注入模式

@@ -65,7 +65,7 @@ async def begin_game_cut(
         )
 
     gamecutter["process_name"] = gamecutter_config.get("process_name")
-    LOG.debug(f"取得process_name:{gamecutter["process_name"]}")
+    LOG.debug(f"取得process_name:{gamecutter['process_name']}")
     gamecutter_obj = GameCutterModel.model_validate(gamecutter)
 
     # 添加后台任务
