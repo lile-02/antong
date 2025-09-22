@@ -1,7 +1,7 @@
 from app.utils.log import LOG, log_decorator
 
 from app.models.trans_param import *
-from app.exceptions import TransParamInitError
+from app.core.exceptions import TransParamInitError
 
 
 @log_decorator(__name__)

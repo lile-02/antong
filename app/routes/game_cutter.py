@@ -2,10 +2,10 @@ from app.utils.log import LOG, log_decorator
 from app.models.game_cutter import *
 from app.models.trans_param import TransParam
 
-import app.config as config
+import app.core.config as config
 
 import app.services.game_cutter as game_cutter
-import app.config as config
+import app.core.config as config
 
 from fastapi import APIRouter, HTTPException, BackgroundTasks
 

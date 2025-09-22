@@ -1,7 +1,7 @@
 from typing import Any, Optional, Union, Dict
 from pydantic import BaseModel, Field, PrivateAttr
 
-from app.docs import Docstrings
+from app.core.docs import Docstrings
 from app.utils.log import LOG
 
 LOG.debug("game_helper 数据模型导入")

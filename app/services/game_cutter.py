@@ -5,7 +5,7 @@ from app.utils.input_simulator import InputSimulator
 
 from app.models.game_cutter import *
 
-import app.config as config
+import app.core.config as config
 import app.utils.folder_operations as folder_ops
 import app.utils.file_operations as file_ops
 import app.utils.msg_bot as msg_bot

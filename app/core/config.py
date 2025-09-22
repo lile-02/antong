@@ -2,7 +2,7 @@
 INFO 这个模块必需用 import config 导入
 这是因为 Python 的模块缓存机制导致的。
 例如
-如果其他模块通过 from app.config import LAST_TRANS_PARAM 导入变量，后续对 config.py 中 LAST_TRANS_PARAM 的修改不会自动同步到已导入的变量
+如果其他模块通过 from app.core.config import LAST_TRANS_PARAM 导入变量，后续对 config.py 中 LAST_TRANS_PARAM 的修改不会自动同步到已导入的变量
 ↑重点在于【修改】，如果只读，则可以用 from
 '''
 

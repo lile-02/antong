@@ -4,9 +4,9 @@ from pydantic import ValidationError
 from app.utils.log import LOG
 from app.models.trans_param import *
 
-from app.exceptions import TransParamInitError
+from app.core.exceptions import TransParamInitError
 
-import app.config as config
+import app.core.config as config
 
 import app.services.trans_param as trans_param_service
 

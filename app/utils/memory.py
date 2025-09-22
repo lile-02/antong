@@ -10,7 +10,7 @@ from app.utils.log import LOG, log_decorator
 import app.utils.compilation as compilation
 import app.utils.type_analysis as type_analysis
 
-from app.config import AOB_WILDCARD
+from app.core.config import AOB_WILDCARD
 
 LOG.debug("导入内存操作模块")
 

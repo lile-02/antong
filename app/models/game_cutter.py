@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 from app.utils.log import LOG
 
-from app.docs import Docstrings
+from app.core.docs import Docstrings
 
 LOG.debug("game_cutter 数据模型导入")
 
