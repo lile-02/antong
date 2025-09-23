@@ -193,8 +193,9 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
                 else:  # 这行else 不能删，不然自动格式可能会把for else结构改成if else结构
                     continue
             else:
-                respond.code = 400
-                respond.msg = "ModuleName未找到"
+                LOG.error(f"【游戏修改器-服务层】[code:404]模块{modifier.module}未找到")
+                respond.code = 404
+                respond.msg = "[code:404]ModuleName未找到"
                 return respond
 
             # 预留添加跳转回来的代码，以便正确预估注入代码的长度
@@ -214,9 +215,9 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
                     target_address,
                     injection_code_len)
             if max_count == count:
-                LOG.error(f"达到最大步长，申请内存空间失败")
-                respond.code = 400
-                respond.msg = "达到最大步长，申请内存空间失败"
+                LOG.error(f"【游戏修改器-服务层】[code:000]内存申请达到最大步长，申请内存空间失败")
+                respond.code = 000
+                respond.msg = "[code:000]请重启游戏后再次尝试修改"
                 return respond
             allocation_address = reg["allocation_address"]
 
@@ -241,8 +242,9 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
 
         x = len(restore_code)-len(jump_code)  # 长度差值
         if x < 0:
-            respond.code = 400
-            respond.msg = "restore_code长度不足"
+            LOG.error(f"【游戏修改器-服务层】[code:000]restore_code长度不足")
+            respond.code = 000
+            respond.msg = "[code:000]修改项配置异常"
             return respond
         jump_code = jump_code + b"\x90"*(x)
         # 注入代码
@@ -252,7 +254,7 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
             jump_code)
 
         respond.code = 200
-        respond.msg = "success"
+        respond.msg = "[code:200]success"
         reg["status"] = 1
         respond.state = reg["status"]
         return respond
@@ -276,7 +278,7 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
         reg["status"] = 0
         if should_respond:
             respond.code = 200
-            respond.msg = "success"
+            respond.msg = "[code:200]success"
             respond.state = reg["status"]
             return respond
         else:
@@ -299,8 +301,9 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
         pm = pymem.Pymem(process_id)
         LOG.debug(f"pymem实例（pid={process_id}）创建成功")
     except Exception as e:
-        respond.code = 400
-        respond.msg = "pymem实例创建失败"
+        LOG.error(f"【游戏修改器-服务层】[code:000]pymem实例（pid={process_id}）创建失败：{e}")
+        respond.code = 000
+        respond.msg = "[code:000]游戏未启动，或修改器配置错误。"
         return respond
 
     # 获取进程的内存范围，计入注册表
@@ -322,8 +325,9 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
         # ↑ BUG 逻辑还是有问题
         restore_code = __get_restore_code(modifier, reg, process_id, pm=pm)
     except AobError as e:
-        respond.code = 400
-        respond.msg = str(e)
+        LOG.debug(f"【游戏修改器-服务层】[code:000]aob_code相关错误：{e}")
+        respond.code = 000
+        respond.msg = "[code:000]修改项配置异常"
         return respond
     # 根据aob_code验证注入点是否正确
     # 需要验证aob_code的情况
@@ -354,9 +358,9 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
                         # FIXME 应该判断是不是作为 jmp 指令，如果是jmp指令，则很有可能是被注入过，这时候就应该前往注入点，然后看看那边的码和我的注入码对不对
                         __mode_restore(False)
             except Exception as e:
-                LOG.error(f"aob_code验证失败，修复失败：{e}")
-                respond.code = 400
-                respond.msg = str(e)
+                LOG.error(f"【游戏修改器-服务层】[code:000]aob_code验证失败，修复失败：{e}")
+                respond.code = 000
+                respond.msg = "[code:000]修改项配置异常"
                 return respond
 
     if reg.get("status") is None and not is_fixed:
@@ -486,12 +490,15 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
                     operand1 = bytes.hex(memory_value)
                     operand2 = hex(int(modifier.new_value, 16))
                 case _:
-                    respond.code = 400
-                    respond.msg = f"内存计算:不支持的内存类型: {modifier.memory_type}"
+                    LOG.error(
+                        f"【游戏修改器-服务层】[code:000]不支持的内存类型: {modifier.memory_type}")
+                    respond.code = 000
+                    respond.msg = f"[code:000]修改项配置异常"
                     return respond
         except (ValueError, struct.error) as e:
-            respond.code = 400
-            respond.msg = f"解码数值失败: {e}"
+            LOG.error(f"【游戏修改器-服务层】[code:000]算术解码失败: {e}")
+            respond.code = 000
+            respond.msg = f"[code:000]修改项配置异常"
             return respond
 
         # --- 2. 准备操作数 (Prepare Operands) ---
@@ -510,8 +517,9 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
                 result = operand1 * operand2
             case "div":
                 if operand2 == 0:
-                    respond.code = 400
-                    respond.msg = "除数不能为零"
+                    LOG.error(f"【游戏修改器-服务层】[code:000]除数不能为零")
+                    respond.code = 000
+                    respond.msg = "[code:000]除数不能为零"
                     return respond
                 # 如果是整数除法，使用 // 保持类型一致性
                 if modifier.memory_type == "int":
@@ -519,8 +527,10 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
                 else:
                     result = operand1 / operand2
             case _:
-                respond.code = 400
-                respond.msg = f"不支持的运算类型: {modifier.arithmetic_operation}"
+                LOG.error(
+                    f"【游戏修改器-服务层】[code:422]不支持的运算类型: {modifier.arithmetic_operation}")
+                respond.code = 422
+                respond.msg = f"[code:422]不支持的运算类型: {modifier.arithmetic_operation}"
                 return respond
 
         # --- 4. 编码 (Encode) ---
@@ -536,8 +546,10 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
                 case "double":
                     memory_value = struct.pack('<d', result)
         except OverflowError:
-            respond.code = 400
-            respond.msg = f"运算结果 '{result}' 超出 {cursor_len} 字节的表示范围"
+            LOG.error(
+                f"【游戏修改器-服务层】[code:413]运算结果 '{result}' 超出 {cursor_len} 字节的表示范围")
+            respond.code = 413
+            respond.msg = f"[code:413]运算结果 '{result}' 超出 {cursor_len} 字节的表示范围"
             return respond
     else:
         match modifier.memory_type:
@@ -550,8 +562,10 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
             case "bytes":
                 memory_value = modifier.new_value
             case _:
-                respond.code = 400
-                respond.msg = f"不支持的内存类型: {modifier.memory_type}"
+                LOG.error(
+                    f"【游戏修改器-服务层】[code:422]不支持的内存类型: {modifier.memory_type}")
+                respond.code = 422
+                respond.msg = f"[code:422]不支持的内存类型: {modifier.memory_type}"
                 return respond
     # 写入内存数据
     result = memory.write_memory_value(
@@ -561,11 +575,12 @@ def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: Gameh
     if result:
         respond.code = 200
         respond.state = 1
-        respond.msg = f"success, old_value: {old_value}, new_value: {memory_value}"
+        respond.msg = f"[code:200]success, old_value: {old_value}, new_value: {memory_value}"
         return respond
     else:
-        respond.code = 400
-        respond.msg = "写入内存失败"
+        LOG.error(f"【游戏修改器-服务层】[code:000]写入内存失败")
+        respond.code = 000
+        respond.msg = "[code:000]重写数据失败"
         return respond
 
 

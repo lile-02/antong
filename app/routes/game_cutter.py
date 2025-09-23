@@ -41,7 +41,7 @@ async def begin_game_cut(
 ):
     respond: GameCutterModelResp = GameCutterModelResp()
     respond.code = 520
-    respond.msg = "未知错误"
+    respond.msg = "[code:520]未知错误"
     # 验证token有效性
     if config.TRANS_PARAM.get(request.token) is None:
         raise HTTPException(status_code=400, detail="Invalid token")
@@ -78,7 +78,7 @@ async def begin_game_cut(
 
     # 立即返回响应
     respond.code = 202
-    respond.msg = "任务已开始处理（不一定能成功完成）"
+    respond.msg = "[code:202]任务已开始处理（不一定能成功完成）"
     return respond
 
 

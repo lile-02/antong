@@ -28,7 +28,7 @@ def code_injection(request: GamehelperRequest):
     # LOG.debug(f"接收到的请求体：\n{request.model_dump_json()}")
 
     respond = GamehelperRespond(
-        code=500, id=request.id, msg="Internal Server Error", state=-1)
+        code=500, id=request.id, msg="[code:500]Internal Server Error", state=-1)
 
     is_compat = False  # 兼容模式
 
@@ -157,13 +157,16 @@ def code_injection(request: GamehelperRequest):
                         state_list.append(sub_respond.state)
 
                     if fail_count_list:
-                        respond.code = 400
+
                         fail_count_list = [
                             modifier_obj.modifier_array[x] for x in fail_count_list]
-                        respond.msg = f"部分修改项失败: {fail_count_list}"
+                        LOG.error(
+                            f"[code:000]【游戏修改器-复合模式-路由层】部分内容修改失败: {fail_count_list}")
+                        respond.code = 000
+                        respond.msg = f"[code:000]部分内容修改失败"
                     else:
                         respond.code = 200
-                        respond.msg = "复合模式 All modifications succeeded."
+                        respond.msg = "[code:200]复合模式 All modifications succeeded."
 
                         # 检定全0或全1，表示全部开启或全部关闭，如果参差不齐，就说明有问题
                         if state_list.count(1) == len(state_list):
@@ -171,8 +174,9 @@ def code_injection(request: GamehelperRequest):
                         elif state_list.count(0) == len(state_list):
                             respond.state = 0
                         else:
-                            respond.code = 400
-                            respond.msg = "复合模式部分修改项状态不一致"
+                            LOG.error(f"[code:000]【游戏修改器-复合模式-路由层】部分修改项状态不一致")
+                            respond.code = 000
+                            respond.msg = "[code:000]部分内容修改失败"
                             respond.state = -1
 
                 case _:
@@ -191,30 +195,25 @@ def code_injection(request: GamehelperRequest):
 
     # Pydantic 验证失败会触发这个
     except ValueError as e:
-        LOG.error(f"Validation failed for request {request.id} : {e}")
+        LOG.error(
+            f"【游戏修改器-路由层】[code:422]Validation failed for request {request.id} : {e}")
         # FastAPI 会自动处理 Pydantic 的 ValidationError，通常无需手动捕获
-        # 这里只为记录日志，然后重新抛出为 HTTP 异常
-        # raise HTTPException(status_code=422, detail=str(e))
         respond.code = 422
-        respond.msg = str(e)
+        respond.msg = "[code:422]参数验证失败"
 
     # 捕获我们自己抛出的 HTTP 异常（如 404 Not Found）
     except HTTPException as e:
-        LOG.error(f"HTTPException occurred: {e}")
-        # 直接向上抛出，让 FastAPI 处理
-        # raise e
+        LOG.error(
+            f"【游戏修改器-路由层】[code:{e.status_code}]HTTPException occurred: {e}")
         respond.code = e.status_code
-        respond.msg = e.detail
+        respond.msg = f"[code:{e.status_code}]{e.detail}"
 
     # 捕获所有其他意外错误
     except Exception as e:
         LOG.error(
-            f"An unexpected error occurred while processing id '{request.id}': {e}", exc_info=True)
-        # 返回一个通用的服务器错误响应
-        # raise HTTPException(
-        #     status_code=500, detail="An internal server error occurred.")
+            f"【游戏修改器-路由层】[code:500]An unexpected error occurred while processing id '{request.id}': {e}", exc_info=True)
         respond.code = 500
-        respond.msg = "An internal server error occurred."
+        respond.msg = "[code:500]An internal server error occurred."
 
     return respond
 

@@ -6,10 +6,11 @@ try:
 
     from app.utils.debug_handlers import register_global_handlers
 
-    from app.hello import router as hello_router
+    from app.core.hello import router as hello_router
 
     import app.utils.msg_bot as msg_bot
     import app.routes as routes
+    import app.middleware as middleware
 
     import traceback
     import uvicorn
@@ -207,4 +208,6 @@ pyinstaller --clean --hidden-import=uvicorn --hidden-import=h11 --hidden-import=
 
 if __name__ == '__main__':
     register_global_handlers(app)
+    app.add_middleware(middleware.M0Statistics)
+    app.add_middleware(middleware.M1FilterRespondMsg)
     main()

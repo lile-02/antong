@@ -43,22 +43,22 @@ def transmission_parameters(request: TransParamRequest):
         try:
             trans_param_service.init(trans_param_obj)
         except TransParamInitError as e:
-            LOG.error(f"初始化失败：{e}")
+            LOG.error(f"[code:400]【透传参数-路由层】初始化失败：{e}")
             respond.code = 400
-            respond.msg = str(e)
+            respond.msg = f"[code:400]{str(e)}"
             return respond
 
         respond.code = 200
-        respond.msg = "收到透传参数.已处理完毕"
+        respond.msg = "[code:200]收到透传参数.已处理完毕"
     except ValidationError as e:
-        LOG.error(f"缺少参数：{e}")
+        LOG.error(f"【透传参数-路由层】缺少参数：{e}")
         respond.code = 422
-        respond.msg = str(e)
+        respond.msg = f"[code:422]{str(e)}"
 
     except Exception as e:
-        LOG.error(f"解析透传参数失败：{e}")
+        LOG.error(f"[code:400]【透传参数-路由层】解析透传参数失败：{e}")
         respond.code = 400
-        respond.msg = "解析透传参数失败."
+        respond.msg = "[code:400]解析透传参数失败."
 
     return respond
 

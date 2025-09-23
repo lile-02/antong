@@ -70,10 +70,10 @@ def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
         RECOGNIZER_MODEL_PATH, item.recognition_model)
 
     if not model_file:
-        respond.code = 400
-        respond.msg = "模型文件不存在"
+        respond.code = 404
+        respond.msg = "[code:404]模型文件不存在"
         LOG.error(
-            f"路径{RECOGNIZER_MODEL_PATH}下模型文件 {item.recognition_model} 不存在")
+            f"[code:404]【游戏切片-服务层】路径{RECOGNIZER_MODEL_PATH}下模型文件 {item.recognition_model} 不存在")
         return respond
     else:
         model_file = model_file[0]
@@ -95,8 +95,10 @@ def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
         if config.GAME_CUTTER_INTERRUPT:
             config.GAME_CUTTER_RUNNING = False
             config.GAME_CUTTER_INTERRUPT = False
-            respond.code = 400
-            respond.msg = f"第{screenshot_count}次之前，被调用中断了接口，提前终止。"
+            LOG.error(
+                f"【游戏切片-服务层】[code:409]第{screenshot_count}次之前，被调用中断了接口，提前终止。")
+            respond.code = 409
+            respond.msg = f"[code:409]第{screenshot_count}次之前，被调用中断了接口，提前终止。"
             respond.perpare = False
             return respond
 
@@ -140,14 +142,15 @@ def begin_game_cut(item: GameCutterModel, respond: GameCutterModelResp):
 
     if screenshot_count >= screenshot_count_max:
         config.GAME_CUTTER_RUNNING = False
+        LOG.error(f"【游戏切片-服务层】[code:408]超时，截图{screenshot_count_max}次仍未完成任务")
         respond.code = 408
-        respond.msg = f"超时，截图{screenshot_count_max}次仍未完成任务"
+        respond.msg = f"[code:408]超时，截图{screenshot_count_max}次仍未完成任务"
         respond.perpare = False
         return respond
 
     LOG.debug("游戏切片任务完成")
     config.GAME_CUTTER_RUNNING = False
     respond.code = 200
-    respond.msg = "OK"
+    respond.msg = "[code:200]OK"
     respond.perpare = True
     return respond
