@@ -35,20 +35,39 @@ class M1FilterRespondMsg(BaseHTTPMiddleware):
 
         response = await call_next(request)
 
-        # 获取原始响应体
-        original_body = await response.body()
+        # 检查1: 如果不是JSON响应，直接返回，避免不必要的操作
+        # 注意: 流式响应可能没有Content-Type，或者在迭代后才确定
         original_content_type = response.headers.get("Content-Type", "")
-
-        # 仅处理JSON响应
         if "application/json" not in original_content_type:
+            LOG.debug(f"【过滤respond msg】响应体不是json格式:{original_content_type}")
             return response
+
+        # 检查2: 如果是流式响应，我们需要先把它完整读出来
+        # 这是处理 StreamingResponse 的关键
+        response_body_chunks = [chunk async for chunk in response.body_iterator]
+        original_body = b"".join(response_body_chunks)
+
+        # 如果原始body为空，也直接返回
+        if not original_body:
+            LOG.debug("【过滤respond msg】响应体为空")
+            # 需要用原始响应的参数创建一个新的空响应，因为流已经被消耗
+            return Response(
+                content=b'',
+                status_code=response.status_code,
+                headers=dict(response.headers)
+            )
 
         try:
             # 解析JSON响应体
             response_body = json.loads(original_body)
         except json.JSONDecodeError:
             LOG.error(f"【过滤respond msg】响应体不是json格式:{original_body}")
-            return response
+            # 同样，因为流已消耗，需要返回一个新响应
+            return Response(
+                content=original_body,
+                status_code=response.status_code,
+                headers=dict(response.headers)
+            )
 
         # 处理msg字段
         msg = response_body.get("msg")
@@ -79,8 +98,19 @@ class M1FilterRespondMsg(BaseHTTPMiddleware):
 
         # 序列化修改后的响应体
         new_body = json.dumps(response_body).encode("utf-8")
-        # 更新响应体和Content-Length
-        response.body = new_body
-        response.headers["Content-Length"] = str(len(new_body))
+        # 复制原始头信息
+        new_headers = dict(response.headers)
 
-        return response
+        # 移除所有与响应体内容相关的头信息，因为它们将由新的Response对象重新计算
+        # HTTP头是大小写不敏感的，所以用小写来pop
+        new_headers.pop('content-length', None)
+        new_headers.pop('content-encoding', None)
+        new_headers.pop('transfer-encoding', None)
+
+        # 使用清理过的头信息和新的响应体创建最终的响应
+        return Response(
+            content=new_body,
+            status_code=response.status_code,
+            headers=new_headers,  # 使用清理后的头信息
+            media_type="application/json"
+        )

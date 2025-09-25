@@ -6,6 +6,10 @@ from starlette.responses import Response
 
 from app.utils.log import LOG
 
+import app.core.config as config
+
+import app.utils.statistics as statistics
+
 import json
 import time
 
@@ -54,6 +58,27 @@ class M0Statistics(BaseHTTPMiddleware):
 
         # 响应返回前，从 state 中取出开始时间，计算耗时
         process_time = time.time() - request.state.start_time
+
+        # 初始化日志数据
+        statistics_must = statistics.SubmitterDataSharedFields(
+            timestame=time.time(),
+            type="info",
+            eventType="240",
+            eventName="通用统计数据",
+        )
+        statistics_obj = statistics.SubmitterDataSwitchStatusHistory(
+            statistics_must,
+            uuid=config.LAST_TRANS_PARAM.get("token"),
+            details=f'''
+            [游戏助手 - 通用统计数据 - {config.PROGRAME_VERSION} - {config.LAST_TRANS_PARAM.get("token")} - code:{response.status_code}]
+            请求路径：{request.url.path}，请求方法：{request.method}，请求耗时：{process_time:.6f}s
+            ''')
+
+        LOG.debug(f"统计数据对象: {statistics_obj.to_dict()}")
+        submitter = statistics.ElasticsearchSubmitter()
+        submit_respond = submitter.submit_single(statistics_obj)
+        LOG.debug(f"统计数据上报结果: {submit_respond}")
+
         LOG.info(
             f"Request {request.url.path} processed in {process_time:.3f}s")
 

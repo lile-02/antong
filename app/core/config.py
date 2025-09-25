@@ -6,6 +6,8 @@ INFO 这个模块必需用 import config 导入
 ↑重点在于【修改】，如果只读，则可以用 from
 '''
 
+PROGRAME_VERSION = "1.0.7"
+
 DEBUG = True
 
 # BUG 其他使用透传参数的会修改这个变量，因此导致我没办法“初始化”，必须重新请求透传参数
@@ -18,6 +20,58 @@ TRANS_PARAM: dict = {}
 LAST_TRANS_PARAM: dict = {}
 '''
 上一次收到的透传参数,实际并不是dict 而是TransParam对象，但是这个对象实现了dict相关的方法，因此可以直接用dict的语法操作
+'''
+
+__STATISTIC_DATA_TEMPLATE = {
+    "CommonData": {
+    },
+    "GamehelperData": {
+        "AtGameId": "None",
+        "Modifications": [
+        ]
+    },
+    "GamecutterData": {
+    }
+}
+'''
+统计数据模板，计入TRANS_PARAM中
+每次LAST_TRANS_PARAM更新时，都会COPY一个到STATISTIC_DATA中，以便统计数据
+必须使用大驼峰法命名，因为会展开成类似 GamehelperData_AtGameId 这样的字段名
+'''
+
+
+def create_statistic_data():
+    """
+    创建一个新的、干净的统计数据字典实例。
+
+    该实例是基于内部模板的深拷贝，确保每次调用都返回一个独立的对象。
+
+    Returns:
+        dict: 一个结构化的空统计数据字典。
+
+    Example of a filled structure:
+    ------------------------------
+    {
+        "CommonData": {
+            "UserId": "user_12345"
+        },
+        "GamehelperData": {
+            "AtGameId": "sg_brawl_stars_16888",
+            "Modifications": [
+                {"Type": "FeatureToggle", "Name": "NewUI", "Enabled": True}
+            ]
+        },
+        "GamecutterData": {
+        }
+    }
+    """
+    import copy
+    return copy.deepcopy(__STATISTIC_DATA_TEMPLATE)
+
+
+STATISTIC_DATA = {}
+'''
+统计数据key = token，value = 这个token的统计数据
 '''
 
 MSG_BOT_WEBHOOK_LOW_PRIORITY = 'https://open.feishu.cn/open-apis/bot/v2/hook/e7165c4e-35d2-4e6c-a630-1f37c4403610'

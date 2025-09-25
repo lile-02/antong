@@ -77,11 +77,17 @@ class SharedFieldsProxy:
 class SubmitterDataSharedFields:
     '''这是salt设计
     因为这些是必须字段，所以必须先实例这个类，然后再实例其他类
+
+    Args:
+        timestame: UnixTime  # 时间戳
+        type: str  # 日志级别 debug -> info -> warning  -> error -> critical
+        eventType: str  # 事件类型 240 = 此次游戏统计数据相关 241 = 报错相关
+        eventName: str  # 事件名称
     '''
     timestame: UnixTime
-    type: str  # 日志级别 debug -> info -> warning  -> error -> critical
-    eventType: str  # 事件类型 240 = 此次游戏统计数据相关 241 = 报错相关
-    eventName: str  # 事件名称
+    type: str
+    eventType: str
+    eventName: str
 
 
 class SubmitterDataSwitchStatusHistory(SharedFieldsProxy):
