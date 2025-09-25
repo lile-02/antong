@@ -20,6 +20,7 @@ output
 test.py
 test.asm
 test_2.py
+test_3.py
 .pytest_cache
 cache
 /tools/image_recognizer_train/dataset/
