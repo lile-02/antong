@@ -379,7 +379,7 @@ def code_injection(process_id: int, modifier: ModeInjection, respond: Gamehelper
 
 
 @log_decorator(__name__)
-def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: GamehelperRespond, bit_64: bool, ptr_dict: dict) -> GamehelperRespond:
+def memory_modify(process_id: int, modifier: ModeMemoryOperation, respond: GamehelperRespond, bit_64: bool) -> GamehelperRespond:
     '''
     修改内存数据
 
