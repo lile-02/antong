@@ -40,25 +40,28 @@ def code_injection(request: GamehelperRequest):
             如果没找到token，除了抛出异常外，还应该尝试从整个配置中查找这个修改项。
             因为有一种可能，这次游戏收到了透传，但是token发错了，导致不匹配。
             """
-
+            LOG.warning(
+                f"Token '{request.token}' not found in config.(检查一下透传参数有没有到？)")
             is_compat = True
             # # if request.token == 'default':
             try:
                 LOG.warning(f"兼容旧配置模式")
 
                 # 尝试两种验证模式
+                # BUG 不能使用这种模式，而是应该直接遍历所有的修改项，然后去寻找和修改项ID匹配的
+                # 因为有一种可能，透传参数没有
                 modifier_config = ModeInjection.model_validate(
                     request.model_dump())
             except Exception as e:
-                LOG.warning(f"旧版兼容ModeInjection格式错误: {e}")
+                LOG.error(f"旧版兼容ModeInjection格式错误: {e}")
                 try:
                     modifier_config = ModeMemoryOperation.model_validate(
                         request.model_dump())
                 except Exception as e:
-                    LOG.warning(f"旧版兼容ModeMemoryOperation格式错误: {e}")
+                    LOG.error(f"旧版兼容ModeMemoryOperation格式错误: {e}")
                     raise HTTPException(
                         status_code=404,
-                        detail=f"Token '{request.token}' not found and config validation failed: {str(e)}")
+                        detail=f"Token '{request.token}' not found and config validation failed.\nInput config = {request.model_dump()}\n {str(e)}")
 
         if not is_compat:
             trans: TransParam = config.TRANS_PARAM[request.token]

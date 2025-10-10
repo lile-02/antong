@@ -36,7 +36,7 @@ class Log:
         formatted_time = now.strftime(
             "%Y-%m-%d %H:%M:%S") + f",{milliseconds:03d}"
 
-        head = f"{formatted_time} - {self.logger.name} - {token} -"
+        head = f" - {config.PROGRAME_VERSION} - {formatted_time} - {self.logger.name} - {token} -"
         return head
 
     # BUG self.logger.name实际取到的东西有时候不正确
