@@ -1,16 +1,16 @@
-from app.utils.log import LOG
+from lib.base_serv.log import LOG
 import sys
 try:
     from fastapi import FastAPI, Request
     # from fastapi.responses import Response
 
-    from app.utils.debug_handlers import register_global_handlers
+    from lib.debug_serv.debug_handlers import register_global_handlers
 
-    from app.core.hello import router as hello_router
+    from app.Core.core.hello import router as hello_router
 
-    import app.utils.msg_bot as msg_bot
-    import app.routes as routes
-    import app.middleware as middleware
+    import lib.base_serv.msg_bot as msg_bot
+    import app.AtGameHelper.routes as routes
+    import app.Core.middleware as middleware
 
     import traceback
     import uvicorn
@@ -74,11 +74,11 @@ except Exception as e:
 
 @app.get("/")
 def root():
-    return {"msg": "Hello World"}
+    return {"msg": "[code:200]Hello World"}
 
 
 def handle_exception(exc_type, exc_value, exc_traceback):
-    with open('app.log', 'a') as f:
+    with open('app.AtGameHelper.log', 'a') as f:
         f.write(f"未捕获的异常:\n")
         traceback.print_exception(exc_type, exc_value, exc_traceback, file=f)
     sys.__excepthook__(exc_type, exc_value, exc_traceback)

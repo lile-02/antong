@@ -1,7 +1,7 @@
 
 ## 应用实例
 ```python
-import app.utils.statistics as stats
+import app.AtGameHelper.utils.statistics as stats
 import time
 
 sub_test = {

@@ -1,12 +1,12 @@
 # callback_server.py
 from fastapi import FastAPI, Request
-# from app.utils.log import LOG  # 假设你的log工具可以这样导入
+# from lib.base_serv.log import LOG  # 假设你的log工具可以这样导入
 import uvicorn
 
 app = FastAPI(title="Callback Receiver")
 
 
-@app.post("/test_callback")
+@app.AtGameHelper.post("/test_callback")
 async def handle_callback(request: Request):
     """
     接收并打印回调数据的端点

@@ -23,7 +23,7 @@ sys.path.append(str(Path(__file__).parent.parent.parent))
 
 try:
     pass
-    # from app.models.game_helper import *
+    # from app.AtGameHelper.models.game_helper import *
 except:
     pass
 
@@ -263,5 +263,5 @@ if __name__ == "__main__":
     create_gui(initial_json)
 
 '''
-pyinstaller --onefile --add-data "routines/game_helper/cheat_list;cheat_list" --hidden-import "app.models.game_helper" --name "routines_game_helper" --distpath "./dist" --workpath "./build" --specpath "./" routines/game_helper/routines_game_helper.py
+pyinstaller --onefile --add-data "routines/game_helper/cheat_list;cheat_list" --hidden-import "app.AtGameHelper.models.game_helper" --name "routines_game_helper" --distpath "./dist" --workpath "./build" --specpath "./" routines/game_helper/routines_game_helper.py
 '''

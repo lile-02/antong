@@ -5,10 +5,10 @@ import time
 sys.path.append(str(Path(__file__).parent.parent.parent))
 
 if True:
-    from app.utils.image_recognition import ImageRecognizer
-    from app.utils.log import LOG
+    from app.AtGameCutter.utils.image_recognition import ImageRecognizer
+    from lib.base_serv.log import LOG
 
-    import app.utils.folder_operations as folder_operations
+    import lib.file_dir_serv.folder_operations as folder_operations
 
 if __name__ == '__main__':
     base_path = Path(__file__).parent
