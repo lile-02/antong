@@ -12,7 +12,7 @@ import lib.analysis_serv.type_analysis as type_analysis
 
 from app.Core.core.config import AOB_WILDCARD
 
-LOG.debug("导入内存操作模块")
+LOG.debug("game_helper 导入内存操作模块")
 
 # Windows API常量
 PROCESS_ALL_ACCESS = (0x000F0000 | 0x00100000 | 0xFFF)
@@ -818,4 +818,4 @@ def write_memory_value(process_id: int, address: Union[str, int], value: Union[i
         return False
 
 
-LOG.debug("内存操作模块正常导入")
+LOG.debug("game_helper 内存操作模块正常导入")

@@ -1,8 +1,6 @@
 
 from lib.base_serv.log import LOG, log_decorator
 
-LOG.debug("类型分析模块导入")
-
 
 @log_decorator("utils.type_analysis")
 def is_assembly_or_machine_code(code):
@@ -118,6 +116,3 @@ def oct_check(oct_str):
         return oct_str
     else:
         raise TypeError(f"oct_check 输入参数 {oct_str} 类型错误：{type(oct_str)}")
-
-
-LOG.debug("类型分析模块正常导入")

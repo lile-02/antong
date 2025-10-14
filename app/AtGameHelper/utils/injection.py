@@ -8,7 +8,7 @@ import lib.analysis_serv.type_analysis as type_analysis
 # 定义Windows常量
 PAGE_EXECUTE_READWRITE = 0x40
 
-LOG.debug("导入代码注入模块")
+LOG.debug("game_helper 导入代码注入模块")
 
 
 @log_decorator("utils.injection")
@@ -69,4 +69,4 @@ def injection_code(process_id, address, machine_code):
         kernel32.CloseHandle(process_handle)
 
 
-LOG.debug("正常导入代码注入模块")
+LOG.debug("game_helper 正常导入代码注入模块")

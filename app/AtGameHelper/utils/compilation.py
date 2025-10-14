@@ -7,7 +7,7 @@ from lib.base_serv.log import LOG, log_decorator
 import lib.analysis_serv.type_analysis as type_analysis
 
 
-LOG.debug("导入编译相关模块")
+LOG.debug("game_helper 导入编译相关模块")
 
 
 # 默认使用64位模式
@@ -144,4 +144,4 @@ def merge_machine_code(code_list, address=0x1000):
     return bytearray.fromhex("".join(processed_codes))
 
 
-LOG.debug("正常导入编译模块")
+LOG.debug("game_helper 正常导入编译模块")
