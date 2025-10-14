@@ -11,7 +11,7 @@ dist
 elevate.manifest
 log
 test*.spec
-*.spec
+/*.spec
 *.build
 *.dist
 *.onefile-build

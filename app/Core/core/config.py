@@ -6,7 +6,7 @@ INFO 这个模块必需用 import config 导入
 ↑重点在于【修改】，如果只读，则可以用 from
 '''
 
-PROGRAME_VERSION = "1.0.7 Build 20251010"
+PROGRAME_VERSION = "1.0.7 Build 20251014"
 
 DEBUG = True
 
