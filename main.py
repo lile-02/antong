@@ -215,4 +215,5 @@ if __name__ == '__main__':
     register_global_handlers(app)
     app.add_middleware(middleware.M0Statistics)
     app.add_middleware(middleware.M1FilterRespondMsg)
+    app.add_middleware(middleware.M0Statistics)
     main()

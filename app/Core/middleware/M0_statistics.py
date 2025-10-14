@@ -23,6 +23,7 @@ class M0Statistics(BaseHTTPMiddleware):
         # 你可以做一些事情，比如记录请求信息
 
         # 请求进入时，在 state 中存入开始时间
+        LOG.debug("进入M0层")
         request.state.start_time = time.time()
 
         # 从请求流中读取body数据
@@ -83,4 +84,5 @@ class M0Statistics(BaseHTTPMiddleware):
         LOG.info(
             f"Request {request.url.path} processed in {process_time:.3f}s")
 
+        LOG.debug("离开M0层")
         return response
