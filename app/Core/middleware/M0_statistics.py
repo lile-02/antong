@@ -6,7 +6,7 @@ from starlette.responses import Response
 
 from lib.base_serv.log import LOG
 
-import app.Core.core.config as config
+import app.config as config
 
 import app.Core.utils.statistics as statistics
 

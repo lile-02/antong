@@ -8,7 +8,7 @@ import traceback
 
 from lib.base_serv import msg_bot
 
-import app.Core.core.config as config
+import app.config as config
 
 from datetime import datetime
 

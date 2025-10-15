@@ -1,5 +1,5 @@
-from app.Core.core.config import MSG_BOT_WEBHOOK_LOW_PRIORITY as LOW_PRIORITY_WEBHOOK
-from app.Core.core.config import MSG_BOT_WEBHOOK_HIGH_PRIORITY as HIGH_PRIORITY_WEBHOOK
+from app.config import MSG_BOT_WEBHOOK_LOW_PRIORITY as LOW_PRIORITY_WEBHOOK
+from app.config import MSG_BOT_WEBHOOK_HIGH_PRIORITY as HIGH_PRIORITY_WEBHOOK
 
 from socket import gethostname
 

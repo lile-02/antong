@@ -5,7 +5,7 @@ from app.AtGameCutter.utils.input_simulator import InputSimulator
 
 from app.AtGameCutter.models.game_cutter import *
 
-import app.Core.core.config as config
+import app.config as config
 import lib.file_dir_serv.folder_operations as folder_ops
 import lib.file_dir_serv.file_operations as file_ops
 import lib.base_serv.msg_bot as msg_bot

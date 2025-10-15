@@ -6,7 +6,7 @@ from app.Core.models.trans_param import *
 
 from app.Core.core.exceptions import TransParamInitError
 
-import app.Core.core.config as config
+import app.config as config
 
 import app.Core.services.trans_param as trans_param_service
 

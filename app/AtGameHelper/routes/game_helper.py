@@ -9,7 +9,7 @@ from app.Core.models.trans_param import TransParam
 
 from lib.base_serv.log import LOG  # , log_decorator
 
-import app.Core.core.config as config
+import app.config as config
 import app.AtGameHelper.services.game_helper as game_helper
 
 LOG.debug("game_helper 路由初始化")

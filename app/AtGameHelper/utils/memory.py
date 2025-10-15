@@ -10,7 +10,7 @@ from lib.base_serv.log import LOG, log_decorator
 import app.AtGameHelper.utils.compilation as compilation
 import lib.analysis_serv.type_analysis as type_analysis
 
-from app.Core.core.config import AOB_WILDCARD
+from app.config import AOB_WILDCARD
 
 LOG.debug("game_helper 导入内存操作模块")
 

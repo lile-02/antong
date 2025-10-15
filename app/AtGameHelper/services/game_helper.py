@@ -4,7 +4,7 @@ import struct
 from lib.base_serv.log import LOG, log_decorator
 from app.AtGameHelper.models.game_helper import *
 from app.Core.core.exceptions import AobError, PtrError
-from app.Core.core.config import AOB_WILDCARD
+from app.config import AOB_WILDCARD
 
 import app.AtGameHelper.utils.memory as memory
 import app.AtGameHelper.utils.injection as injection
